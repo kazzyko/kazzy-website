@@ -18,6 +18,9 @@ import nodemailer from "nodemailer";
 
 const TZ = "America/Chicago";
 const LAKE_COLORS = new Set(["7", "9"]);
+// Estimate visits and anything the owners mark "no text" get no reminders (owner request, Nov 30).
+// Title only: online bookings have "Website estimate: $…" in their notes and still get reminders.
+export const SKIP_TITLE = /\b(estim\w*|est|quotes?|site\s*visit|walk\s*-?\s*through|no\s*texts?)\b/i;
 const SKIP_PHONES = new Set(["4143886289", "7154121450", "2622084725", "2625106786", "1234567890"]);
 const MORNING_MIN_START_HOUR = 8; // 7 AM heads-up only for jobs starting at 8 AM or later
 const FRESH_BOOKING_HOURS = 6;     // no evening reminder if the job was booked in the last 6 hours
@@ -91,7 +94,8 @@ export function pickReminders(mode, events, date, now = new Date()) {
   const out = [];
   // Customer jobs that day: timed, not cancelled, not lake jobs, with a customer phone
   const jobs = events.filter((ev) => ev.status !== "cancelled" && ev.start?.dateTime && ev.end?.dateTime
-    && !LAKE_COLORS.has(String(ev.colorId || "")) && ymd(new Date(ev.start.dateTime)) === date && phoneOf(ev))
+    && !LAKE_COLORS.has(String(ev.colorId || "")) && !SKIP_TITLE.test(ev.summary || "")
+    && ymd(new Date(ev.start.dateTime)) === date && phoneOf(ev))
     .sort((a, b) => new Date(a.start.dateTime) - new Date(b.start.dateTime));
   const firstStart = jobs.length ? new Date(jobs[0].start.dateTime).getTime() : null;
   for (const ev of jobs) {
