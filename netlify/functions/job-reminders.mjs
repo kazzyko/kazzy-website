@@ -1,6 +1,6 @@
 // Customer reminder texts for scheduled jobs (owner request, Nov 30, 2026).
-// Runs every hour; only does anything at 6 PM and 7 AM Chicago time.
-//   6 PM: "we're scheduled for tomorrow" reminder for every job tomorrow
+// Runs every hour; only does anything at 7 AM and 8 AM Chicago time.
+//   8 AM: "we're scheduled for tomorrow" reminder for every job tomorrow (moved from 6 PM, owner, Nov 30)
 //   7 AM: "our crew has you scheduled today" heads-up for jobs starting 8 AM or later
 //   The day's first job gets a set arrival time (start of its window) instead of a window
 // Texts go into the same queue as the form auto-text ("customer-texts"), and a KKLEAD ping
@@ -153,7 +153,7 @@ async function sendPing(text) {
 export default async () => {
   const now = new Date();
   const h = hourOf(now), today = ymd(now);
-  const mode = h === 18 ? "evening" : h === 7 ? "morning" : null;
+  const mode = h === 8 ? "evening" : h === 7 ? "morning" : null;
   if (!mode) return new Response("not reminder time");
   const date = mode === "evening" ? addDays(today, 1) : today;
 
