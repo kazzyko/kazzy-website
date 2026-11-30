@@ -304,8 +304,12 @@ document.addEventListener('click', function (e) {
       var long = ['6 AM–12 PM', '12–6 PM'].map(function (l, i) { return { id: 'p' + i, label: l, available: !((i + n) % 3 === 1) }; });
       return Promise.resolve({ date: date, slots: LONG ? long : short });
     }
-    return fetch('/api/booking?date=' + encodeURIComponent(date)).then(function (r) {
-      return r.json().then(function (d) { if (!r.ok) throw new Error('unavailable'); return { date: date, slots: LONG ? d.long : d.short }; });
+    // Same booking rules as the main site (v=2): start times every 30 min from 8 AM, sized to the job,
+    // 30-min travel gap unless the ZIP is in the same county as the neighboring job
+    var estEl = $('[name="estimated_price"]');
+    return fetch('/api/booking?v=2&date=' + encodeURIComponent(date) + '&service=' + encodeURIComponent(svc) +
+      '&estimate=' + encodeURIComponent(estEl ? estEl.value : '') + '&zip=' + encodeURIComponent(zip.value || '')).then(function (r) {
+      return r.json().then(function (d) { if (!r.ok || !d.slots) throw new Error('unavailable'); return { date: date, slots: d.slots, length: d.length }; });
     });
   }
 
@@ -314,6 +318,7 @@ document.addEventListener('click', function (e) {
     if (!dateIn.value) { grid.innerHTML = '<p class="slot-msg">Pick a date to see open times.</p>'; return; }
     grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
     getDay(dateIn.value).then(function (res) {
+      if (res.length) note.textContent = 'This job is booked as ' + res.length + '. Each time shows your arrival window.';
       grid.innerHTML = ''; var any = false;
       res.slots.forEach(function (s) {
         var b = document.createElement('button');
@@ -355,7 +360,7 @@ document.addEventListener('click', function (e) {
     quoteOnly.forEach(function (el) { el.hidden = on; });
     zip.closest('.form-group').style.gridColumn = on ? '1 / -1' : '';
     zip.required = true; address.required = on; dateIn.required = on;
-    note.textContent = LONG ? 'Half-day (6-hour) arrival block' : '2-hour arrival window';
+    if (!note.textContent) note.textContent = 'Times are sized to your job. Each one shows your arrival window.';
     card.querySelectorAll('[data-h],[data-p]').forEach(function (el) { el.textContent = el.getAttribute(on ? 'data-book' : 'data-quote'); });
     submit.textContent = on ? 'Book My Time Slot →' : 'Get My Free Quote →';
     if (on && !dateReady) {
@@ -366,6 +371,12 @@ document.addEventListener('click', function (e) {
   }
   form.querySelectorAll('[name="schedule_method"]').forEach(function (r) { r.addEventListener('change', setMode); });
   dateIn.addEventListener('change', function () { dateIn.dataset.touched = '1'; loadSlots(); });
+  // Load size and ZIP change which times fit, so refresh the times when they change
+  form.addEventListener('change', function (e) {
+    var n = e.target && e.target.name;
+    if (!booking() || bookingOff || !dateReady || !dateIn.value) return;
+    if (n === 'load_size' || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) loadSlots();
+  });
 
   // Buttons elsewhere on the page choose the mode
   document.querySelectorAll('[data-mode]').forEach(function (a) {
@@ -422,7 +433,7 @@ document.addEventListener('click', function (e) {
     submit.disabled = true; submit.textContent = 'Booking…';
     fetch('/api/booking', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: v('#full_name'), phone: v('#phone'), address: v('#service_address') + ' ' + v('#zip_code'), service: svc, date: v('#booking_date'),
+      body: JSON.stringify({ v: 2, zip: v('#zip_code'), name: v('#full_name'), phone: v('#phone'), address: v('#service_address') + ' ' + v('#zip_code'), service: svc, date: v('#booking_date'),
         slot: slotField.value.split('|')[0], details: v('#job_description') + ' (ZIP ' + v('#zip_code') + ')', estimate: v('[name="estimated_price"]'), hp: v('[name="bot-field"]') })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
