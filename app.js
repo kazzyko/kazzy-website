@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', function () {
       grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
       var q = function (sel) { var el = $(sel); return el ? encodeURIComponent(el.value || '') : ''; };
       fetch('/api/booking?v=2&date=' + encodeURIComponent(dateIn.value) + '&service=' + q('#service_type') +
-        '&estimate=' + q('[name="estimated_price"]') + '&zip=' + q('#zip_code') + '&county=' + q('#service_county'))
+        '&estimate=' + q('[name="estimated_price"]') + '&loc=' + q('[name="item_location"]') + '&zip=' + q('#zip_code') + '&county=' + q('#service_county'))
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           if (!res.ok) throw new Error(res.d && res.d.error || 'unavailable');
@@ -611,7 +611,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var refresh = function () { if (booking() && dateIn.value) loadSlots(); };
     form.addEventListener('change', function (e) {
       var n = e.target && e.target.name;
-      if (n === 'load_size' || n === 'service_county' || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) refresh();
+      if (n === 'load_size' || n === 'service_county' || (e.target.hasAttribute && e.target.hasAttribute('data-loc')) || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) refresh();
     });
     var clearEst = form.querySelector('.estimate-clear');
     if (clearEst) clearEst.addEventListener('click', function () { setTimeout(refresh, 0); });

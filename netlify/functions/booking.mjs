@@ -140,17 +140,23 @@ export function countyOfText(text) {
   const named = t.match(/\b(Milwaukee|Waukesha|Racine|Ozaukee) County\b/i);
   return named ? named[1][0].toUpperCase() + named[1].slice(1).toLowerCase() : null;
 }
-// Minutes the job blocks on the calendar
-export function jobMinutes(service, estimate) {
-  const s = String(service || ""), e = String(estimate || "");
+// Minutes the job blocks on the calendar (owner decisions, Nov 30, 2026 2:24 PM)
+//   curbside 1-2 bulky items 30 min; up to 1/4 trailer 1 h; 1/2 to full trailer 2 h; more than one load 6 h
+//   demolition 4 h; property cleanout 4 h (6 h if more than one load); size not picked 2 h
+export function jobMinutes(service, estimate, location) {
+  const s = String(service || ""), e = String(estimate || ""), loc = String(location || "");
   const ydm = e.match(/about\s*([\d.]+)\s*cu/i), yards = ydm ? parseFloat(ydm[1]) : null;
   const pm = e.match(/\$\s*([\d,]+)/), price = pm ? Number(pm[1].replace(/,/g, "")) : null;
   const multiLoad = (yards !== null && yards > 14.01) || (price !== null && price > 700);
-  if (s === "Light Demolition") return 360;
+  const curbside = /curbside/i.test(e) || /curbside|driveway/i.test(loc);
+  const twoItemsOrLess = (yards !== null && yards <= 2.51) || (yards === null && price !== null && price <= 195);
+  if (s === "Light Demolition") return 240;
   if (s === "Property Cleanout") return multiLoad ? 360 : 240;
-  if (yards !== null) return yards <= 3.5 ? 60 : yards <= 10.5 ? 120 : yards <= 14.01 ? 240 : 360;
-  if (price !== null) return price <= 250 ? 60 : price <= 550 ? 120 : price <= 700 ? 240 : 360;
-  return 120;
+  if (yards === null && price === null) return 120;
+  if (curbside && twoItemsOrLess) return 30;
+  if (multiLoad) return 360;
+  if (yards !== null) return yards <= 3.5 ? 60 : 120;
+  return price <= 250 ? 60 : 120;
 }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
@@ -162,7 +168,7 @@ export function windowText(startMin, endMin) {
   const a = clockLabel(startMin), b = clockLabel(endMin);
   return a.ap === b.ap ? `${a.n}–${b.n} ${b.ap}` : `${a.n} ${a.ap}–${b.n} ${b.ap}`;
 }
-const lengthText = (m) => (m % 60 ? `${m / 60} hours` : m === 60 ? "1 hour" : `${m / 60} hours`);
+const lengthText = (m) => (m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : m % 60 ? `${m / 60} hours` : `${m / 60} hours`);
 
 async function dayBlocks(tok, date) {
   const cal = process.env.GOOGLE_CALENDAR_ID;
@@ -207,7 +213,7 @@ export default async (req) => {
       const sp = new URL(req.url).searchParams, date = sp.get("date");
       if (!validDate(date)) return json({ error: "Pick a date within the next 30 days." }, 400);
       if (sp.get("v") === "2") {
-        const minutes = jobMinutes(sp.get("service"), sp.get("estimate"));
+        const minutes = jobMinutes(sp.get("service"), sp.get("estimate"), sp.get("loc"));
         const county = countyOfZip(sp.get("zip")) || countyOfText(sp.get("county"));
         const blocks = await dayBlocks(await token(acct), date);
         return json({ date, day: dayLabel(date), minutes, length: lengthText(minutes), slots: startTimes(date, minutes, county, blocks) });
@@ -229,7 +235,7 @@ export default async (req) => {
       const zip = clean(b.zip, 10), county = countyOfZip(zip) || countyOfText(b.county);
       let pick, tok = await token(acct);
       if (b.v === 2) {
-        const minutes = jobMinutes(service, b.estimate);
+        const minutes = jobMinutes(service, b.estimate, b.location);
         if (!/^\d{2}:\d{2}$/.test(slot)) return json({ error: "Please choose one of the available times." }, 400);
         const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
         if (!open) return json({ error: "Please choose one of the available times." }, 400);
