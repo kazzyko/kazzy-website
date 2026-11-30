@@ -2,6 +2,7 @@
 // Runs every hour; only does anything at 6 PM and 7 AM Chicago time.
 //   6 PM: "we're scheduled for tomorrow" reminder for every job tomorrow
 //   7 AM: "our crew has you scheduled today" heads-up for jobs starting 8 AM or later
+//   The day's first job gets a set arrival time (start of its window) instead of a window
 // Texts go into the same queue as the form auto-text ("customer-texts"), and a KKLEAD ping
 // makes the business iPhone Shortcut send them from 414-388-6289 right away.
 //
@@ -69,32 +70,36 @@ export function firstNameOf(ev) {
   return /^[A-Za-z][A-Za-z'’-]*$/.test(f) ? f[0].toUpperCase() + f.slice(1).toLowerCase() : "";
 }
 
-export function buildReminder(mode, ev, date) {
+export function buildReminder(mode, ev, date, firstOfDay = false) {
   const name = firstNameOf(ev);
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
-  const when = windowLabel(start, end);
+  // The day's first job gets a set arrival time (the start of its window), not a window
+  const exact = firstOfDay || !(end > start);
+  const when = exact ? windowLabel(start, start) : windowLabel(start, end);
   if (mode === "evening") {
     const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
-    return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${when}. Reply here if you need to reschedule.`;
+    const at = exact ? `with an arrival time of ${when}` : when;
+    return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${at}. Reply here if you need to reschedule.`;
   }
   const hi = name ? `Good morning ${name}, this is Ben with Kazzy & Ko Hauling.` : "Good morning, this is Ben with Kazzy & Ko Hauling.";
-  const arrival = end > start ? `an arrival window of ${when}` : `an arrival time of ${when}`;
+  const arrival = exact ? `an arrival time of ${when}` : `an arrival window of ${when}`;
   return `${hi} Our crew has you scheduled today with ${arrival}. We'll text you when we're on the way with an exact ETA.`;
 }
 
 // Decide which events get which reminder (pure, so it can be tested without Google)
 export function pickReminders(mode, events, date, now = new Date()) {
   const out = [];
-  for (const ev of events) {
-    if (ev.status === "cancelled" || !ev.start?.dateTime || !ev.end?.dateTime) continue; // all-day / cancelled
-    if (LAKE_COLORS.has(String(ev.colorId || ""))) continue;
+  // Customer jobs that day: timed, not cancelled, not lake jobs, with a customer phone
+  const jobs = events.filter((ev) => ev.status !== "cancelled" && ev.start?.dateTime && ev.end?.dateTime
+    && !LAKE_COLORS.has(String(ev.colorId || "")) && ymd(new Date(ev.start.dateTime)) === date && phoneOf(ev))
+    .sort((a, b) => new Date(a.start.dateTime) - new Date(b.start.dateTime));
+  const firstStart = jobs.length ? new Date(jobs[0].start.dateTime).getTime() : null;
+  for (const ev of jobs) {
     const start = new Date(ev.start.dateTime);
-    if (ymd(start) !== date) continue;
     const phone = phoneOf(ev);
-    if (!phone) continue;
     if (mode === "morning" && hourOf(start) < MORNING_MIN_START_HOUR) continue;
     if (mode === "evening" && ev.created && now - new Date(ev.created) < FRESH_BOOKING_HOURS * 3600000) continue;
-    out.push({ id: ev.id, to: phone.e164, body: buildReminder(mode, ev, date) });
+    out.push({ id: ev.id, to: phone.e164, body: buildReminder(mode, ev, date, start.getTime() === firstStart) });
   }
   return out;
 }
