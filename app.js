@@ -542,8 +542,8 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           if (!res.ok) throw new Error(res.d && res.d.error || 'unavailable');
-          // Only open times are shown (start times every 30 minutes, sized to the job)
-          var slots = res.d.slots.filter(function (s) { return s.available || s.soon; });
+          // Every start time is shown (every 30 minutes, sized to the job); taken ones appear crossed out
+          var slots = res.d.slots;
           note.textContent = 'This job is booked as ' + res.d.length + '. Each time shows your arrival window.';
           grid.innerHTML = '';
           var any = false, anySoon = false;
