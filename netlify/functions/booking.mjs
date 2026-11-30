@@ -112,7 +112,8 @@ function openSlots(date, list, busy) {
 // neighbors unless both are known to be in the same county. Aidan's landing pages still use the
 // fixed 2-hour / 6-hour slots above (they call the API without v=2).
 const DAY_START = "08:00", DAY_END = "18:00", STEP_MIN = 30, BUFFER_MIN = 30;
-const V2_NOTICE_MINUTES = 60; // owner: same-day times only need "Call now" within the next hour
+const V2_NOTICE_MINUTES = 60;      // owner: same-day times need "Call now" within the next hour...
+const V2_NOTICE_FREE_MINUTES = 30; // ...or within 30 minutes when no job is booked in the hour before that time
 const ZIP_COUNTY = {};
 const addZips = (county, list) => list.forEach((z) => { ZIP_COUNTY[z] = county; });
 addZips("Milwaukee", ["53110", "53129", "53130", "53132", "53154", "53172"]);
@@ -197,7 +198,9 @@ export function startTimes(date, minutes, county, blocks, now = Date.now()) {
   for (let s = minOf(DAY_START); s + minutes <= minOf(DAY_END); s += STEP_MIN) {
     const start = Date.parse(at(date, hm(s))), end = start + minutes * 60000;
     const ok = fits(start, end, county, blocks);
-    const free = ok && start - now >= V2_NOTICE_MINUTES * 60000;
+    const busyBefore = blocks.some((b) => b.start < start && b.end > start - 60 * 60000);
+    const notice = busyBefore ? V2_NOTICE_MINUTES : V2_NOTICE_FREE_MINUTES;
+    const free = ok && start - now >= notice * 60000;
     const soon = ok && !free && start > now;
     out.push({ id: hm(s), label: windowText(s, s + minutes), available: free, soon });
   }
