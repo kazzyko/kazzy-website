@@ -1,0 +1,170 @@
+// Customer reminder texts for scheduled jobs (owner request, Nov 30, 2026).
+// Runs every hour; only does anything at 6 PM and 7 AM Chicago time.
+//   6 PM: "we're scheduled for tomorrow" reminder for every job tomorrow
+//   7 AM: "our crew has you scheduled today" heads-up for jobs starting 8 AM or later
+// Texts go into the same queue as the form auto-text ("customer-texts"), and a KKLEAD ping
+// makes the business iPhone Shortcut send them from 414-388-6289 right away.
+//
+// Which events get a reminder:
+//   - timed events on GOOGLE_CALENDAR_ID with a customer phone number in the title or notes
+//   - not blue lake jobs (Peacock 7 / Blueberry 9), not all-day events, not cancelled
+//   - not the owners'/agency phones
+// Each event gets each reminder once (remembered in the "job-reminders" blob store).
+
+import crypto from "node:crypto";
+import { getStore } from "@netlify/blobs";
+import nodemailer from "nodemailer";
+
+const TZ = "America/Chicago";
+const LAKE_COLORS = new Set(["7", "9"]);
+const SKIP_PHONES = new Set(["4143886289", "7154121450", "2622084725", "2625106786", "1234567890"]);
+const MORNING_MIN_START_HOUR = 8; // 7 AM heads-up only for jobs starting at 8 AM or later
+const FRESH_BOOKING_HOURS = 6;     // no evening reminder if the job was booked in the last 6 hours
+
+// ---------- time helpers
+const parts = (d) => Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+  timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+}).formatToParts(d).map((p) => [p.type, p.value]));
+const ymd = (d) => { const p = parts(d); return `${p.year}-${p.month}-${p.day}`; };
+const hourOf = (d) => Number(parts(d).hour);
+function offset(date) {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "shortOffset" })
+    .formatToParts(new Date(`${date}T18:00:00Z`)).find((p) => p.type === "timeZoneName").value;
+  const m = name.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  return m ? `${m[1]}${m[2].padStart(2, "0")}:${m[3] || "00"}` : "-06:00";
+}
+function addDays(date, n) {
+  const t = new Date(`${date}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+}
+function clock(d) {
+  const p = parts(d), h = Number(p.hour), m = p.minute;
+  return { n: `${h % 12 || 12}${m === "00" ? "" : ":" + m}`, ap: h < 12 ? "AM" : "PM" };
+}
+export function windowLabel(start, end) {
+  const a = clock(start);
+  if (!(end > start)) return `${a.n} ${a.ap}`;
+  const b = clock(end);
+  return a.ap === b.ap ? `${a.n}–${b.n} ${b.ap}` : `${a.n} ${a.ap}–${b.n} ${b.ap}`;
+}
+const dayLabel = (date) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" })
+  .format(new Date(`${date}T12:00:00Z`));
+
+// ---------- reading the event
+export function phoneOf(ev) {
+  const text = `${ev.description || ""}\n${ev.summary || ""}`;
+  const labeled = text.match(/Phone:\s*([^\n]+)/i);
+  const candidates = [labeled && labeled[1], ...(text.match(/(?:\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g) || [])].filter(Boolean);
+  for (const c of candidates) {
+    let d = String(c).replace(/\D/g, "");
+    if (d.length === 11 && d[0] === "1") d = d.slice(1);
+    if (d.length === 10 && !SKIP_PHONES.has(d)) return { digits: d, e164: "+1" + d };
+  }
+  return null;
+}
+export function firstNameOf(ev) {
+  const m = String(ev.description || "").match(/^Name:\s*([^\n]+)/im);
+  if (!m) return "";
+  const f = m[1].trim().split(/\s+/)[0] || "";
+  return /^[A-Za-z][A-Za-z'’-]*$/.test(f) ? f[0].toUpperCase() + f.slice(1).toLowerCase() : "";
+}
+
+export function buildReminder(mode, ev, date) {
+  const name = firstNameOf(ev);
+  const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
+  const when = windowLabel(start, end);
+  if (mode === "evening") {
+    const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
+    return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${when}. Reply here if you need to reschedule.`;
+  }
+  const hi = name ? `Good morning ${name}, this is Ben with Kazzy & Ko Hauling.` : "Good morning, this is Ben with Kazzy & Ko Hauling.";
+  const arrival = end > start ? `an arrival window of ${when}` : `an arrival time of ${when}`;
+  return `${hi} Our crew has you scheduled today with ${arrival}. We'll text you when we're on the way with an exact ETA.`;
+}
+
+// Decide which events get which reminder (pure, so it can be tested without Google)
+export function pickReminders(mode, events, date, now = new Date()) {
+  const out = [];
+  for (const ev of events) {
+    if (ev.status === "cancelled" || !ev.start?.dateTime || !ev.end?.dateTime) continue; // all-day / cancelled
+    if (LAKE_COLORS.has(String(ev.colorId || ""))) continue;
+    const start = new Date(ev.start.dateTime);
+    if (ymd(start) !== date) continue;
+    const phone = phoneOf(ev);
+    if (!phone) continue;
+    if (mode === "morning" && hourOf(start) < MORNING_MIN_START_HOUR) continue;
+    if (mode === "evening" && ev.created && now - new Date(ev.created) < FRESH_BOOKING_HOURS * 3600000) continue;
+    out.push({ id: ev.id, to: phone.e164, body: buildReminder(mode, ev, date) });
+  }
+  return out;
+}
+
+// ---------- Google Calendar (same service account as the booking form)
+function account() {
+  const a = JSON.parse((process.env.GOOGLE_SERVICE_ACCOUNT || "").trim());
+  return { email: a.client_email, key: a.private_key.replace(/\\n/g, "\n") };
+}
+async function token(acct) {
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: acct.email, scope: "https://www.googleapis.com/auth/calendar",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600,
+  })}`;
+  const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(acct.key, "base64url");
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${sig}` }),
+  });
+  if (!res.ok) throw new Error(`auth ${res.status}`);
+  return (await res.json()).access_token;
+}
+async function eventsOn(date) {
+  const cal = process.env.GOOGLE_CALENDAR_ID;
+  const q = new URLSearchParams({
+    timeMin: `${date}T00:00:00${offset(date)}`, timeMax: `${addDays(date, 1)}T00:00:00${offset(addDays(date, 1))}`,
+    singleEvents: "true", orderBy: "startTime", maxResults: "100",
+  });
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events?${q}`, {
+    headers: { Authorization: `Bearer ${await token(account())}` },
+  });
+  if (!res.ok) throw new Error(`events ${res.status}`);
+  return (await res.json()).items || [];
+}
+
+// ---------- KKLEAD ping (same Gmail settings as the form auto-text)
+async function sendPing(text) {
+  const pass = process.env.GMAIL_APP_PASSWORD, toAddr = process.env.PING_TO;
+  if (!pass || !toAddr) { console.log("Ping skipped: GMAIL_APP_PASSWORD or PING_TO not set"); return; }
+  const user = process.env.GMAIL_USER || "kazzykohauling@gmail.com";
+  const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+  await mail.sendMail({ from: user, to: toAddr, subject: "KKLEAD", text: `KKLEAD ${text}`.slice(0, 150) });
+}
+
+export default async () => {
+  const now = new Date();
+  const h = hourOf(now), today = ymd(now);
+  const mode = h === 18 ? "evening" : h === 7 ? "morning" : null;
+  if (!mode) return new Response("not reminder time");
+  const date = mode === "evening" ? addDays(today, 1) : today;
+
+  const picks = pickReminders(mode, await eventsOn(date), date, now);
+  const sent = getStore({ name: "job-reminders", consistency: "strong" });
+  const queue = getStore({ name: "customer-texts", consistency: "strong" });
+  let queued = 0;
+  for (const p of picks) {
+    const key = `${date}_${mode}_${p.id}`;
+    if (await sent.get(key)) continue;
+    await queue.setJSON(`${Date.now()}_${p.to}`, { to: p.to, body: p.body, created: new Date().toISOString() });
+    await sent.set(key, new Date().toISOString());
+    queued++;
+    console.log(`Queued ${mode} reminder for number ending ${p.to.slice(-4)}`);
+  }
+  if (queued) {
+    try { await sendPing(`${queued} job reminder text${queued > 1 ? "s" : ""} ready (${mode})`); console.log("Ping sent"); }
+    catch (e) { console.log("Ping failed:", e.message); }
+  }
+  return new Response(`${mode}: ${queued} queued of ${picks.length}`);
+};
+
+export const config = { schedule: "@hourly" };
