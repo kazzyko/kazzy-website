@@ -104,6 +104,99 @@ function openSlots(date, list, busy) {
   });
 }
 
+
+// ---------- v2 scheduling for the main site forms (owner decisions, Nov 30, 2026)
+// Start times every 30 minutes from 8 AM; the job must end by 6 PM.
+// Job length comes from the service and the estimate the customer picked (owners shorten or lengthen
+// the calendar event afterwards to override). A 30-minute travel gap is kept between this job and its
+// neighbors unless both are known to be in the same county. Aidan's landing pages still use the
+// fixed 2-hour / 6-hour slots above (they call the API without v=2).
+const DAY_START = "08:00", DAY_END = "18:00", STEP_MIN = 30, BUFFER_MIN = 30;
+const ZIP_COUNTY = {};
+const addZips = (county, list) => list.forEach((z) => { ZIP_COUNTY[z] = county; });
+addZips("Milwaukee", ["53110", "53129", "53130", "53132", "53154", "53172"]);
+addZips("Waukesha", ["53005", "53007", "53017", "53018", "53029", "53045", "53046", "53051", "53056", "53058", "53066", "53069", "53072", "53089", "53103", "53118", "53119", "53122", "53127", "53146", "53149", "53150", "53151", "53153", "53183", "53186", "53187", "53188", "53189"]);
+addZips("Ozaukee", ["53004", "53012", "53021", "53024", "53074", "53080", "53092", "53097"]);
+addZips("Racine", ["53105", "53108", "53126", "53139", "53167", "53177", "53182", "53185"]);
+const CITY_COUNTY = [
+  [/\b(mequon|thiensville|cedarburg|grafton|port washington|saukville|fredonia|belgium)\b/i, "Ozaukee"],
+  [/\b(racine|caledonia|mount pleasant|mt\.? pleasant|sturtevant|burlington|union grove|waterford|franksville|wind lake|rochester|kansasville)\b/i, "Racine"],
+  [/\b(waukesha|brookfield|new berlin|muskego|pewaukee|menomonee falls|elm grove|oconomowoc|hartland|delafield|sussex|mukwonago|butler|lannon|big bend|dousman|wales|merton|nashotah|north prairie|eagle|genesee)\b/i, "Waukesha"],
+  [/\b(milwaukee|wauwatosa|tosa|west allis|greenfield|cudahy|oak creek|franklin|greendale|hales corners|st\.? francis|south milwaukee|shorewood|whitefish bay|fox point|glendale|brown deer|bayside|river hills)\b/i, "Milwaukee"],
+];
+export function countyOfZip(zip) {
+  const z = String(zip || "").trim().slice(0, 5);
+  if (!/^\d{5}$/.test(z)) return null;
+  if (ZIP_COUNTY[z]) return ZIP_COUNTY[z];
+  if (/^532\d\d$/.test(z)) return "Milwaukee";
+  if (/^534\d\d$/.test(z)) return "Racine";
+  return null;
+}
+export function countyOfText(text) {
+  const t = String(text || "");
+  const zips = t.match(/\b53\d{3}\b/g) || [];
+  for (const z of zips) { const c = countyOfZip(z); if (c) return c; }
+  for (const [re, c] of CITY_COUNTY) if (re.test(t)) return c;
+  const named = t.match(/\b(Milwaukee|Waukesha|Racine|Ozaukee) County\b/i);
+  return named ? named[1][0].toUpperCase() + named[1].slice(1).toLowerCase() : null;
+}
+// Minutes the job blocks on the calendar
+export function jobMinutes(service, estimate) {
+  const s = String(service || ""), e = String(estimate || "");
+  const ydm = e.match(/about\s*([\d.]+)\s*cu/i), yards = ydm ? parseFloat(ydm[1]) : null;
+  const pm = e.match(/\$\s*([\d,]+)/), price = pm ? Number(pm[1].replace(/,/g, "")) : null;
+  const multiLoad = (yards !== null && yards > 14.01) || (price !== null && price > 700);
+  if (s === "Light Demolition") return 360;
+  if (s === "Property Cleanout") return multiLoad ? 360 : 240;
+  if (yards !== null) return yards <= 3.5 ? 60 : yards <= 10.5 ? 120 : yards <= 14.01 ? 240 : 360;
+  if (price !== null) return price <= 250 ? 60 : price <= 550 ? 120 : price <= 700 ? 240 : 360;
+  return 120;
+}
+const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+function clockLabel(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return { n: `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}`, ap: h < 12 ? "AM" : "PM" };
+}
+export function windowText(startMin, endMin) {
+  const a = clockLabel(startMin), b = clockLabel(endMin);
+  return a.ap === b.ap ? `${a.n}–${b.n} ${b.ap}` : `${a.n} ${a.ap}–${b.n} ${b.ap}`;
+}
+const lengthText = (m) => (m % 60 ? `${m / 60} hours` : m === 60 ? "1 hour" : `${m / 60} hours`);
+
+async function dayBlocks(tok, date) {
+  const cal = process.env.GOOGLE_CALENDAR_ID;
+  const next = new Date(`${date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+  const nd = next.toISOString().slice(0, 10);
+  const q = new URLSearchParams({ timeMin: at(date, "00:00"), timeMax: at(nd, "00:00"), singleEvents: "true", maxResults: "100" });
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
+  if (!res.ok) throw new Error(`freebusy ${res.status}`);
+  const items = (await res.json()).items || [];
+  return items.filter((ev) => ev.status !== "cancelled" && ev.transparency !== "transparent").map((ev) => {
+    if (!ev.start?.dateTime) return { start: Date.parse(at(ev.start.date, "00:00")), end: Date.parse(at(ev.end.date, "00:00")), allDay: true, county: null };
+    return { start: Date.parse(ev.start.dateTime), end: Date.parse(ev.end.dateTime), allDay: false,
+      county: countyOfText(`${ev.location || ""}\n${ev.description || ""}\n${ev.summary || ""}`) };
+  });
+}
+export function fits(start, end, county, blocks) {
+  for (const b of blocks) {
+    const buf = !b.allDay && county && b.county && county === b.county ? 0 : b.allDay ? 0 : BUFFER_MIN * 60000;
+    if (b.start < end + buf && b.end + buf > start) return false;
+  }
+  return true;
+}
+export function startTimes(date, minutes, county, blocks, now = Date.now()) {
+  const out = [];
+  for (let s = minOf(DAY_START); s + minutes <= minOf(DAY_END); s += STEP_MIN) {
+    const start = Date.parse(at(date, hm(s))), end = start + minutes * 60000;
+    const ok = fits(start, end, county, blocks);
+    const free = ok && start - now >= NOTICE_MINUTES * 60000;
+    const soon = ok && !free && start > now;
+    out.push({ id: hm(s), label: windowText(s, s + minutes), available: free, soon });
+  }
+  return out;
+}
+
 // ---------- handler
 export default async (req) => {
   const acct = account();
@@ -111,8 +204,14 @@ export default async (req) => {
 
   try {
     if (req.method === "GET") {
-      const date = new URL(req.url).searchParams.get("date");
+      const sp = new URL(req.url).searchParams, date = sp.get("date");
       if (!validDate(date)) return json({ error: "Pick a date within the next 30 days." }, 400);
+      if (sp.get("v") === "2") {
+        const minutes = jobMinutes(sp.get("service"), sp.get("estimate"));
+        const county = countyOfZip(sp.get("zip")) || countyOfText(sp.get("county"));
+        const blocks = await dayBlocks(await token(acct), date);
+        return json({ date, day: dayLabel(date), minutes, length: lengthText(minutes), slots: startTimes(date, minutes, county, blocks) });
+      }
       const busy = await busyTimes(await token(acct), date);
       return json({ date, day: dayLabel(date), short: openSlots(date, SHORT_SLOTS, busy), long: openSlots(date, LONG_SLOTS, busy) });
     }
@@ -127,16 +226,26 @@ export default async (req) => {
         return json({ error: "Please fill in your name, phone number and service address." }, 400);
       if (!validDate(date)) return json({ error: "Pick a date within the next 30 days." }, 400);
 
-      const list = LONG_SERVICES.has(service) ? LONG_SLOTS : SHORT_SLOTS;
-      const pick = list.find(([s, e]) => `${s}-${e}` === slot);
-      if (!pick) return json({ error: "Please choose one of the available time slots." }, 400);
-
-      const tok = await token(acct);
-      const open = openSlots(date, [pick], await busyTimes(tok, date))[0];
-      if (!open.available) return json({ error: "Sorry, that time was just taken. Please pick another slot.", taken: true }, 409);
+      const zip = clean(b.zip, 10), county = countyOfZip(zip) || countyOfText(b.county);
+      let pick, tok = await token(acct);
+      if (b.v === 2) {
+        const minutes = jobMinutes(service, b.estimate);
+        if (!/^\d{2}:\d{2}$/.test(slot)) return json({ error: "Please choose one of the available times." }, 400);
+        const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
+        if (!open) return json({ error: "Please choose one of the available times." }, 400);
+        if (!open.available) return json({ error: "Sorry, that time was just taken. Please pick another time.", taken: true }, 409);
+        pick = [slot, hm(minOf(slot) + minutes)];
+      } else {
+        const list = LONG_SERVICES.has(service) ? LONG_SLOTS : SHORT_SLOTS;
+        pick = list.find(([s, e]) => `${s}-${e}` === slot);
+        if (!pick) return json({ error: "Please choose one of the available time slots." }, 400);
+        const open = openSlots(date, [pick], await busyTimes(tok, date))[0];
+        if (!open.available) return json({ error: "Sorry, that time was just taken. Please pick another slot.", taken: true }, 409);
+      }
 
       const lines = [
         `Name: ${name}`, `Phone: ${phone}`, b.email && `Email: ${clean(b.email, 120)}`, `Address: ${address}`,
+        zip && `ZIP: ${zip}`, county && `County: ${county}`,
         `Service: ${service || "Not specified"}`, b.location && `Items located: ${clean(b.location, 120)}`,
         b.estimate && `Website estimate: ${clean(b.estimate, 120)}`, "", clean(b.details, 1500), "", "Booked online at kazzykohauling.com",
       ].filter((l) => l !== false && l !== undefined && l !== null);
@@ -145,14 +254,15 @@ export default async (req) => {
         headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           summary: `${service || "Junk removal"} – ${name} – ${phone}`,
-          location: address,
+          location: zip && !address.includes(zip) ? `${address} ${zip}` : address,
           description: lines.join("\n"),
           start: { dateTime: at(date, pick[0]), timeZone: TZ },
           end: { dateTime: at(date, pick[1]), timeZone: TZ },
         }),
       });
       if (!res.ok) throw new Error(`insert ${res.status}`);
-      return json({ ok: true, when: `${dayLabel(date)}, ${slotLabel(pick)}` });
+      const whenLabel = b.v === 2 ? windowText(minOf(pick[0]), minOf(pick[1])) : slotLabel(pick);
+      return json({ ok: true, when: `${dayLabel(date)}, ${whenLabel}` });
     }
     return json({ error: "Method not allowed" }, 405);
   } catch (e) {

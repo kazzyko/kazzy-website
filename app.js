@@ -536,11 +536,15 @@ document.addEventListener('DOMContentLoaded', function () {
       slotField.value = '';
       if (!dateIn.value) { grid.innerHTML = '<p class="slot-msg">Pick a date to see open times.</p>'; return; }
       grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
-      fetch('/api/booking?date=' + encodeURIComponent(dateIn.value))
+      var q = function (sel) { var el = $(sel); return el ? encodeURIComponent(el.value || '') : ''; };
+      fetch('/api/booking?v=2&date=' + encodeURIComponent(dateIn.value) + '&service=' + q('#service_type') +
+        '&estimate=' + q('[name="estimated_price"]') + '&zip=' + q('#zip_code') + '&county=' + q('#service_county'))
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           if (!res.ok) throw new Error(res.d && res.d.error || 'unavailable');
-          var slots = isLong() ? res.d.long : res.d.short;
+          // Only open times are shown (start times every 30 minutes, sized to the job)
+          var slots = res.d.slots.filter(function (s) { return s.available || s.soon; });
+          note.textContent = 'This job is booked as ' + res.d.length + '. Each time shows your arrival window.';
           grid.innerHTML = '';
           var any = false, anySoon = false;
           slots.forEach(function (s) {
@@ -591,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var on = booking();
       panel.hidden = !on;
       address.required = on; dateIn.required = on;
-      note.textContent = isLong() ? 'Cleanouts and demolition book a half-day (6-hour) block' : '2-hour arrival window';
+
       submit.textContent = on ? 'Book My Time Slot →' : 'Request My Free Estimate →';
       if (on && !dateIn.min) {
         var t = chicagoToday(); dateIn.min = t; dateIn.max = addDays(t, 30);
@@ -603,6 +607,14 @@ document.addEventListener('DOMContentLoaded', function () {
     form.querySelectorAll('[name="schedule_method"]').forEach(function (r) { r.addEventListener('change', syncBooking); });
     service.addEventListener('change', function () { syncBooking(); if (booking()) loadSlots(); });
     dateIn.addEventListener('change', loadSlots);
+    // Job size and location change which times fit, so refresh the times when they change
+    var refresh = function () { if (booking() && dateIn.value) loadSlots(); };
+    form.addEventListener('change', function (e) {
+      var n = e.target && e.target.name;
+      if (n === 'load_size' || n === 'service_county' || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) refresh();
+    });
+    var clearEst = form.querySelector('.estimate-clear');
+    if (clearEst) clearEst.addEventListener('click', function () { setTimeout(refresh, 0); });
     syncBooking();
 
     // Two short steps: the job first, then contact details. Without this script the whole form shows at once.
@@ -690,6 +702,7 @@ document.addEventListener('DOMContentLoaded', function () {
         body: JSON.stringify({
           name: v('#full_name'), phone: v('#phone'), email: v('#email'), address: v('#service_address'),
           service: v('#service_type'), date: v('#booking_date'), slot: slotField.value.split('|')[0],
+          v: 2, zip: v('#zip_code'), county: v('#service_county'),
           location: v('[name="item_location"]') + (v('#item_location_other') ? ': ' + v('#item_location_other') : ''),
           details: v('#job_description'), estimate: v('[name="estimated_price"]'), hp: v('[name="bot-field"]')
         })
