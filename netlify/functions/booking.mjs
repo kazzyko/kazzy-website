@@ -149,16 +149,20 @@ export function jobMinutes(service, estimate, location) {
   const s = String(service || ""), e = String(estimate || ""), loc = String(location || "");
   const ydm = e.match(/about\s*([\d.]+)\s*cu/i), yards = ydm ? parseFloat(ydm[1]) : null;
   const pm = e.match(/\$\s*([\d,]+)/), price = pm ? Number(pm[1].replace(/,/g, "")) : null;
-  const multiLoad = (yards !== null && yards > 14.01) || (price !== null && price > 700);
+  // The price is the most reliable size signal (calculator items have different real sizes since Nov 30):
+  // up to $195 = up to 2 bulky items; up to $250 = up to a 1/4 load; up to $700 = one trailer.
+  const multiLoad = (price !== null && price > 700) || (price === null && yards !== null && yards > 14.01);
   const curbside = /curbside/i.test(e) || /curbside|driveway/i.test(loc);
-  const twoItemsOrLess = (yards !== null && yards <= 2.51) || (yards === null && price !== null && price <= 195);
   if (s === "Light Demolition") return 240;
   if (s === "Property Cleanout") return multiLoad ? 360 : 240;
-  if (yards === null && price === null) return 120;
-  if (curbside && twoItemsOrLess) return 30;
+  if (price === null && yards === null) return 120;
   if (multiLoad) return 360;
-  if (yards !== null) return yards <= 3.5 ? 60 : 120;
-  return price <= 250 ? 60 : 120;
+  if (price !== null) {
+    if (curbside && price <= 195) return 30;
+    return price <= 250 ? 60 : 120;
+  }
+  if (curbside && yards <= 2.51) return 30;
+  return yards <= 3.5 ? 60 : 120;
 }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };

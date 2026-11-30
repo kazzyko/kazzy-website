@@ -166,10 +166,33 @@ document.addEventListener('click', function (e) {
 <div class="form-group"><label for="full_name" class="form-label">Your name *</label><input type="text" id="full_name" name="full_name" class="form-control" autocomplete="name" placeholder="Jane Doe" required /></div>
 <div class="form-group"><label for="phone" class="form-label">Phone number *</label><input type="tel" id="phone" name="phone" class="form-control" autocomplete="tel" placeholder="(414) 555-0199" required /></div>
 </div>
+<div class="form-row">
+<div class="form-group"><label for="email" class="form-label">Email <span class="opt">(optional)</span></label><input type="email" id="email" name="email" class="form-control" autocomplete="email" placeholder="you@example.com" /></div>
+<div class="form-group"><label for="service_county" class="form-label">County <span class="opt">(optional)</span></label>
+<select id="service_county" name="service_county" class="form-control"><option value="">Select your county…</option><option>Milwaukee County</option><option>Waukesha County</option><option>Racine County</option><option>Ozaukee County</option></select></div>
+</div>
 <div class="form-row zip-row">
 <div class="form-group"><label for="zip_code" class="form-label">ZIP code *</label><input type="text" id="zip_code" name="zip_code" class="form-control" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="53207" required /></div>
 <div class="form-group quote-only"><label for="preferred_timing" class="form-label">When? <span class="opt">(optional)</span></label>
 <select id="preferred_timing" name="preferred_timing" class="form-control"><option value="">Select timing</option><option>As soon as possible</option><option>Within the next week</option><option>More than a week from now</option><option>Flexible, just getting a price</option></select></div>
+</div>
+<fieldset class="form-group chip-field loc-field">
+<legend class="form-label">Where are the items? * <span class="opt">(check all that apply)</span></legend>
+<input type="hidden" name="item_location" value="" />
+<div class="check-chips">
+<label class="check-chip"><input type="checkbox" data-loc value="Curbside or driveway" /><span>Curbside or driveway</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Garage" /><span>Garage</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Basement" /><span>Basement</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="First floor" /><span>First floor</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Second floor or higher" /><span>Second floor or higher</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Attic" /><span>Attic</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Backyard or outdoors" /><span>Backyard or outdoors</span></label>
+<label class="check-chip"><input type="checkbox" data-loc value="Other" /><span>Other</span></label>
+</div>
+</fieldset>
+<div class="form-group location-other" hidden>
+<label for="item_location_other" class="form-label">Tell us where the items are</label>
+<input type="text" id="item_location_other" name="item_location_other" class="form-control" placeholder="e.g. 3rd-floor apartment, storage unit, crawl space" />
 </div>
 <div class="form-group"><label for="job_description" class="form-label">What needs to be cleared out? *</label><textarea id="job_description" name="job_description" class="form-control" placeholder="e.g. a full garage and basement after a move, about 2 stories, access is easy" required></textarea></div>
 <fieldset class="form-group mini-calc">
@@ -296,6 +319,36 @@ document.addEventListener('click', function (e) {
   var booking = function () { var r = form.querySelector('[name="schedule_method"]:checked'); return r && r.value.indexOf('Book') === 0; };
   var bookingOff = false, nextDate = '', dateReady = false;
 
+  // "Where are the items?" chips feed the hidden item_location field (same as the main site's forms)
+  var locBoxes = form.querySelectorAll('input[data-loc]'), locHidden = $('[name="item_location"]');
+  var locField = $('.loc-field'), locOther = $('.location-other'), locOtherIn = $('#item_location_other');
+  var syncLoc = function () {
+    locHidden.value = Array.prototype.filter.call(locBoxes, function (b) { return b.checked; }).map(function (b) { return b.value; }).join(', ');
+    var other = form.querySelector('input[data-loc][value="Other"]');
+    var show = !!(other && other.checked); locOther.hidden = !show; locOtherIn.required = show;
+    if (locHidden.value) locField.classList.remove('has-error');
+  };
+  Array.prototype.forEach.call(locBoxes, function (b) { b.addEventListener('change', syncLoc); });
+  syncLoc();
+  // Curbside: the 1- and 2-item sizes show the regular price crossed out and the curbside price
+  var curbBox = form.querySelector('input[data-loc][value="Curbside or driveway"]');
+  var CURB = { '1 bulky item': '$125', '2 bulky items': '$175' }, curbChips = [];
+  Array.prototype.forEach.call(form.querySelectorAll('input[name="load_size"]'), function (i) {
+    var nm = i.value.replace(/ \(\$\d+\)$/, ''); if (!CURB[nm]) return;
+    curbChips.push({ input: i, name: nm, reg: i.getAttribute('data-price'), regValue: i.value, curb: CURB[nm], priceEl: i.parentNode.querySelector('.size-chip-price') });
+  });
+  var syncCurb = function () {
+    var on = !!(curbBox && curbBox.checked);
+    curbChips.forEach(function (c) {
+      c.input.setAttribute('data-price', on ? c.curb : c.reg);
+      c.input.value = on ? c.name + ', curbside (' + c.curb + ')' : c.regValue;
+      c.input.parentNode.classList.toggle('is-curb', on);
+      if (c.priceEl) c.priceEl.innerHTML = on ? '<s class="size-chip-was" aria-label="Regular price ' + c.reg + '">' + c.reg + '</s><span class="size-chip-curb">' + c.curb + '</span>' : c.reg;
+      if (c.input.checked) c.input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+  if (curbBox) curbBox.addEventListener('change', syncCurb);
+
   // Day data: real availability from /api/booking on the live page, example slots in the preview
   function getDay(date) {
     if (PREVIEW) {
@@ -308,7 +361,8 @@ document.addEventListener('click', function (e) {
     // 30-min travel gap unless the ZIP is in the same county as the neighboring job
     var estEl = $('[name="estimated_price"]');
     return fetch('/api/booking?v=2&date=' + encodeURIComponent(date) + '&service=' + encodeURIComponent(svc) +
-      '&estimate=' + encodeURIComponent(estEl ? estEl.value : '') + '&zip=' + encodeURIComponent(zip.value || '')).then(function (r) {
+      '&estimate=' + encodeURIComponent(estEl ? estEl.value : '') + '&loc=' + encodeURIComponent(locHidden.value || '') +
+      '&zip=' + encodeURIComponent(zip.value || '') + '&county=' + encodeURIComponent(($('#service_county') || {}).value || '')).then(function (r) {
       return r.json().then(function (d) { if (!r.ok || !d.slots) throw new Error('unavailable'); return { date: date, slots: d.slots, length: d.length }; });
     });
   }
@@ -319,8 +373,17 @@ document.addEventListener('click', function (e) {
     grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
     getDay(dateIn.value).then(function (res) {
       if (res.length) note.textContent = 'This job is booked as ' + res.length + '. Each time shows your arrival window.';
-      grid.innerHTML = ''; var any = false;
+      grid.innerHTML = ''; var any = false, anySoon = false;
       res.slots.forEach(function (s) {
+        if (s.soon) {
+          anySoon = true;
+          var c = document.createElement('a');
+          c.className = 'slot slot-soon'; c.href = 'tel:+14143886289';
+          c.setAttribute('aria-label', s.label + ' may still be open. Call (414) 388-6289 to check.');
+          c.innerHTML = '<span class="slot-soon-time"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 6.8V12l3.6 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' + s.label + '</span><span class="slot-soon-cta">Hurry · Call now</span>';
+          grid.appendChild(c);
+          return;
+        }
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'slot'; b.textContent = s.label;
         b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
@@ -332,7 +395,8 @@ document.addEventListener('click', function (e) {
         });
         grid.appendChild(b);
       });
-      if (!any) grid.insertAdjacentHTML('beforeend', '<p class="slot-msg">No open times that day. Try another date.</p>');
+      if (anySoon) grid.insertAdjacentHTML('beforeend', '<p class="slot-msg slot-msg-soon">Need it today? Times marked <strong>Call now</strong> are too soon to book online but may still be open. Call <a href="tel:+14143886289">(414) 388-6289</a> and we\'ll try to fit you in.</p>');
+      else if (!any) grid.insertAdjacentHTML('beforeend', '<p class="slot-msg">No open times that day. Try another date.</p>');
       var open = Array.prototype.slice.call(grid.querySelectorAll('.slot:not(:disabled)'));
       open.forEach(function (b, i) {
         b.tabIndex = i === 0 ? 0 : -1;
@@ -375,7 +439,7 @@ document.addEventListener('click', function (e) {
   form.addEventListener('change', function (e) {
     var n = e.target && e.target.name;
     if (!booking() || bookingOff || !dateReady || !dateIn.value) return;
-    if (n === 'load_size' || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) loadSlots();
+    if (n === 'load_size' || n === 'service_county' || (e.target.hasAttribute && e.target.hasAttribute('data-loc')) || (n === 'zip_code' && /^\d{5}$/.test(e.target.value))) loadSlots();
   });
 
   // Buttons elsewhere on the page choose the mode
@@ -419,6 +483,11 @@ document.addEventListener('click', function (e) {
 
   form.addEventListener('submit', function (e) {
     err.hidden = true;
+    if (!locHidden.value) {
+      e.preventDefault(); locField.classList.add('has-error');
+      err.textContent = 'Please check at least one place where the items are.'; err.hidden = false;
+      locField.scrollIntoView({ block: 'center' }); return;
+    }
     if (!booking()) {
       status.value = 'Contact to schedule'; subject('Google Ads');
       if (PREVIEW) { e.preventDefault(); previewDone('Nothing was sent. On the live page, this goes straight to Ben and Jordan, and you get a text back within about an hour.'); }
@@ -434,7 +503,8 @@ document.addEventListener('click', function (e) {
     fetch('/api/booking', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ v: 2, zip: v('#zip_code'), name: v('#full_name'), phone: v('#phone'), address: v('#service_address') + ' ' + v('#zip_code'), service: svc, date: v('#booking_date'),
-        slot: slotField.value.split('|')[0], details: v('#job_description') + ' (ZIP ' + v('#zip_code') + ')', estimate: v('[name="estimated_price"]'), hp: v('[name="bot-field"]') })
+        slot: slotField.value.split('|')[0], details: v('#job_description') + ' (ZIP ' + v('#zip_code') + ')', estimate: v('[name="estimated_price"]'), hp: v('[name="bot-field"]'),
+        email: v('#email'), county: v('#service_county'), location: v('[name="item_location"]') + (v('#item_location_other') ? ': ' + v('#item_location_other') : '') })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) {
@@ -490,6 +560,7 @@ document.addEventListener('click', function (e) {
     res2.hidden = false; res2.querySelector('strong').textContent = r.getAttribute('data-price');
     est.value = r.getAttribute('data-price') + ' (' + r.value.replace(/ \(\$\d+\)$/, '') + ', picked on the form)';
   });
+  syncCurb();
   setMode();
 })();
 </script>
