@@ -20,13 +20,31 @@ function firstName(full) {
   return f ? f[0].toUpperCase() + f.slice(1) : "";
 }
 
-export function buildText(data) {
+// Days from today (Chicago) to the booked date: 0 = same day, 1 = tomorrow, null = unknown
+export function daysAhead(bookingDate, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(bookingDate || ""))) return null;
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(now).map((x) => [x.type, x.value]));
+  const today = Date.parse(`${p.year}-${p.month}-${p.day}T12:00:00Z`), booked = Date.parse(`${bookingDate}T12:00:00Z`);
+  return Math.round((booked - today) / 86400000);
+}
+
+// Booking confirmation wording (owner, Dec 1, 2026): the middle line promises only what will really happen.
+//   2+ days ahead → day-before reminder (8 AM) is coming
+//   tomorrow      → only the 7 AM day-of reminder is coming (the day-before run has passed)
+//   same day      → no reminders; the crew texts when they're on the way
+export function buildText(data, now = new Date()) {
   const name = firstName(data.full_name);
   const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
   const status = String(data.booking_status || "");
   if (status.startsWith("Booked online:")) {
     const when = status.replace("Booked online:", "").trim();
-    return `${hi} We received your booking for ${when}. We'll follow up soon to confirm everything.`;
+    const d = daysAhead(data.booking_date, now);
+    const next = d === null ? "We'll keep you updated by text"
+      : d >= 2 ? "You'll receive a reminder the day before"
+      : d === 1 ? "You'll receive a reminder the morning of your appointment"
+      : "We'll text you when our crew is on the way";
+    return `${hi} Your booking for ${when} is confirmed. ${next}, and a team member will reach out if we need more details. Questions? Call or text this number.`;
   }
   return `${hi} Thanks for your request. We'll be in touch soon. If you have any questions in the meantime, just reply to this text.`;
 }
