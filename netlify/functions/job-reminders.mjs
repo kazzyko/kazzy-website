@@ -66,11 +66,22 @@ export function phoneOf(ev) {
   }
   return null;
 }
+// Words that mean the start of a title is a job description, not a customer's name
+const NOT_A_NAME = /^(junk|removal|garage|cleanouts?|clean|cleaning|estimates?|estim\w*|est|quotes?|demo|demolition|light|haul|hauling|pickup|pick|couch|sofa|mattress(es)?|appliances?|furniture|property|basement|attic|shed|deck|fence|hot|tub|piano|pianos|pool|table|trailer|load|curbside|driveway|yard|debris|estate|office|rental|job|no|text|lake|weeds?|site|visit|walk|the|a|an|and|full|half|quarter|bed|tv|fridge|washer|dryer|stove|mr|mrs|ms|miss|dr|sir|maam)$/i;
+// First name for the greeting (owner rules, Dec 1, 2026):
+//   1. a "Name: First Last" line in the notes (online bookings add it), else
+//   2. the words BEFORE the first dash in the title ("Karri Burnt - garage cleanout"), when they look like a name:
+//      1–3 words, letters only, none of them a job word. No dash = no name (never guess "Hi Garage").
 export function firstNameOf(ev) {
+  const fix = (f) => (/^[A-Za-z][A-Za-z'’]*$/.test(f) ? f.toLowerCase().replace(/(^|['’])([a-z])/g, (x, a, b) => a + b.toUpperCase()) : "");
   const m = String(ev.description || "").match(/^Name:\s*([^\n]+)/im);
-  if (!m) return "";
-  const f = m[1].trim().split(/\s+/)[0] || "";
-  return /^[A-Za-z][A-Za-z'’-]*$/.test(f) ? f[0].toUpperCase() + f.slice(1).toLowerCase() : "";
+  if (m) return fix(m[1].trim().split(/\s+/)[0] || "");
+  const t = String(ev.summary || "").match(/^\s*([^-–—]+?)\s*[-–—]/);
+  if (!t) return "";
+  const words = t[1].trim().split(/\s+/);
+  if (words.length < 1 || words.length > 3) return "";
+  if (!words.every((w) => /^[A-Za-z][A-Za-z'’.]*$/.test(w) && !NOT_A_NAME.test(w.replace(/\.$/, "")))) return "";
+  return fix(words[0].replace(/\.$/, ""));
 }
 
 export function buildReminder(mode, ev, date, firstOfDay = false) {
