@@ -78,10 +78,13 @@ export function buildReminder(mode, ev, date, firstOfDay = false) {
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
   // The day's first job gets a set arrival time (the start of its window), not a window
   const exact = firstOfDay || !(end > start);
-  const when = exact ? windowLabel(start, start) : windowLabel(start, end);
+  // Arrival window (owner, Dec 1): 30 min for jobs booked 30 min or less, otherwise 1 hour from the start.
+  // The calendar event still covers the whole job; customers only hear when we'll arrive.
+  const arrivalEnd = new Date(start.getTime() + Math.min(end - start, 60 * 60000));
+  const when = exact ? windowLabel(start, start) : windowLabel(start, arrivalEnd);
   if (mode === "evening") {
     const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
-    const at = exact ? `with an arrival time of ${when}` : when;
+    const at = exact ? `with an arrival time of ${when}` : `with an arrival window of ${when}`;
     return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${at}. Reply here if you need to reschedule.`;
   }
   // Day-of wording set by the owner (Dec 1, 2026)

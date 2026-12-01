@@ -363,7 +363,7 @@ document.addEventListener('click', function (e) {
     return fetch('/api/booking?v=2&date=' + encodeURIComponent(date) + '&service=' + encodeURIComponent(svc) +
       '&estimate=' + encodeURIComponent(estEl ? estEl.value : '') + '&loc=' + encodeURIComponent(locHidden.value || '') +
       '&zip=' + encodeURIComponent(zip.value || '') + '&county=' + encodeURIComponent(($('#service_county') || {}).value || '')).then(function (r) {
-      return r.json().then(function (d) { if (!r.ok || !d.slots) throw new Error('unavailable'); return { date: date, slots: d.slots, length: d.length }; });
+      return r.json().then(function (d) { if (!r.ok || !d.slots) throw new Error('unavailable'); return { date: date, slots: d.slots, length: d.length, note: d.note }; });
     });
   }
 
@@ -372,7 +372,7 @@ document.addEventListener('click', function (e) {
     if (!dateIn.value) { grid.innerHTML = '<p class="slot-msg">Pick a date to see open times.</p>'; return; }
     grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
     getDay(dateIn.value).then(function (res) {
-      if (res.length) note.textContent = 'This job is booked as ' + res.length + '. Each time shows your arrival window.';
+      if (res.note || res.length) note.textContent = res.note || ('Each time is your arrival window. Estimated time on site: about ' + res.length + '.');
       grid.innerHTML = ''; var any = false, anySoon = false;
       res.slots.forEach(function (s) {
         if (s.soon) {

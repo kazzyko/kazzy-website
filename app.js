@@ -544,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (!res.ok) throw new Error(res.d && res.d.error || 'unavailable');
           // Every start time is shown (every 30 minutes, sized to the job); taken ones appear crossed out
           var slots = res.d.slots;
-          note.textContent = 'This job is booked as ' + res.d.length + '. Each time shows your arrival window.';
+          note.textContent = res.d.note || ('Each time is your arrival window. Estimated time on site: about ' + res.d.length + '.');
           grid.innerHTML = '';
           var any = false, anySoon = false;
           slots.forEach(function (s) {

@@ -142,9 +142,12 @@ export function countyOfText(text) {
   const named = t.match(/\b(Milwaukee|Waukesha|Racine|Ozaukee) County\b/i);
   return named ? named[1][0].toUpperCase() + named[1].slice(1).toLowerCase() : null;
 }
-// Minutes the job blocks on the calendar (owner decisions, Nov 30, 2026 2:24 PM)
-//   curbside 1-2 bulky items 30 min; up to 1/4 trailer 1 h; 1/2 to full trailer 2 h; more than one load 6 h
-//   demolition 4 h; property cleanout 4 h (6 h if more than one load); size not picked 2 h
+// Minutes the job blocks on the calendar (owner decisions, Dec 1, 2026)
+//   curbside 1-2 bulky items 30 min; up to 1/4 trailer (incl. 1-2 bulky items inside) 1 h;
+//   over 1/4 up to 1/2 trailer 2 h; over 1/2 up to a full trailer 3 h; more than one load 6 h
+//   light demolition 4 h; property cleanout 3 h (6 h if more than one load); size not picked 2 h
+// Customers are shown an ARRIVAL window, not the whole block: 30 min for 30-minute (curbside) jobs,
+// otherwise 1 hour starting at the slot's start time, plus an estimated time on site.
 export function jobMinutes(service, estimate, location) {
   const s = String(service || ""), e = String(estimate || ""), loc = String(location || "");
   const ydm = e.match(/about\s*([\d.]+)\s*cu/i), yards = ydm ? parseFloat(ydm[1]) : null;
@@ -154,15 +157,25 @@ export function jobMinutes(service, estimate, location) {
   const multiLoad = (price !== null && price > 700) || (price === null && yards !== null && yards > 14.01);
   const curbside = /curbside/i.test(e) || /curbside|driveway/i.test(loc);
   if (s === "Light Demolition") return 240;
-  if (s === "Property Cleanout") return multiLoad ? 360 : 240;
+  if (s === "Property Cleanout") return multiLoad ? 360 : 180;
   if (price === null && yards === null) return 120;
   if (multiLoad) return 360;
   if (price !== null) {
     if (curbside && price <= 195) return 30;
-    return price <= 250 ? 60 : 120;
+    return price <= 250 ? 60 : price <= 400 ? 120 : 180;
   }
   if (curbside && yards <= 2.51) return 30;
-  return yards <= 3.5 ? 60 : 120;
+  return yards <= 3.5 ? 60 : yards <= 7.01 ? 120 : 180;
+}
+// Arrival window the customer is promised: 30 min for 30-minute jobs, otherwise 1 hour
+export const arrivalMinutes = (minutes) => (minutes <= 30 ? minutes : 60);
+export function onsiteText(minutes) {
+  if (minutes <= 30) return "about 15–30 minutes";
+  return minutes === 60 ? "about 1 hour" : `about ${minutes / 60} hours`;
+}
+export function bookingNote(minutes) {
+  const arr = arrivalMinutes(minutes);
+  return `Each time is your arrival window (${arr < 60 ? `${arr} minutes` : "1 hour"}). Estimated time on site: ${onsiteText(minutes)}.`;
 }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
@@ -206,7 +219,7 @@ export function startTimes(date, minutes, county, blocks, now = Date.now()) {
     const notice = busyBefore ? V2_NOTICE_MINUTES : V2_NOTICE_FREE_MINUTES;
     const free = ok && start - now >= notice * 60000;
     const soon = ok && !free && start > now;
-    out.push({ id: hm(s), label: windowText(s, s + minutes), available: free, soon });
+    out.push({ id: hm(s), label: windowText(s, s + arrivalMinutes(minutes)), available: free, soon });
   }
   return out;
 }
@@ -224,7 +237,7 @@ export default async (req) => {
         const minutes = jobMinutes(sp.get("service"), sp.get("estimate"), sp.get("loc"));
         const county = countyOfZip(sp.get("zip")) || countyOfText(sp.get("county"));
         const blocks = await dayBlocks(await token(acct), date);
-        return json({ date, day: dayLabel(date), minutes, length: lengthText(minutes), slots: startTimes(date, minutes, county, blocks) });
+        return json({ date, day: dayLabel(date), minutes, length: lengthText(minutes), onsite: onsiteText(minutes), note: bookingNote(minutes), slots: startTimes(date, minutes, county, blocks) });
       }
       const busy = await busyTimes(await token(acct), date);
       return json({ date, day: dayLabel(date), short: openSlots(date, SHORT_SLOTS, busy), long: openSlots(date, LONG_SLOTS, busy) });
@@ -241,9 +254,9 @@ export default async (req) => {
       if (!validDate(date)) return json({ error: "Pick a date within the next 30 days." }, 400);
 
       const zip = clean(b.zip, 10), county = countyOfZip(zip) || countyOfText(b.county);
-      let pick, tok = await token(acct);
+      let pick, minutes = 0, tok = await token(acct);
       if (b.v === 2) {
-        const minutes = jobMinutes(service, b.estimate, b.location);
+        minutes = jobMinutes(service, b.estimate, b.location);
         if (!/^\d{2}:\d{2}$/.test(slot)) return json({ error: "Please choose one of the available times." }, 400);
         const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
         if (!open) return json({ error: "Please choose one of the available times." }, 400);
@@ -261,7 +274,8 @@ export default async (req) => {
         `Name: ${name}`, `Phone: ${phone}`, b.email && `Email: ${clean(b.email, 120)}`, `Address: ${address}`,
         zip && `ZIP: ${zip}`, county && `County: ${county}`,
         `Service: ${service || "Not specified"}`, b.location && `Items located: ${clean(b.location, 120)}`,
-        b.estimate && `Website estimate: ${clean(b.estimate, 120)}`, "", clean(b.details, 1500), "", "Booked online at kazzykohauling.com",
+        b.estimate && `Website estimate: ${clean(b.estimate, 120)}`,
+        b.v === 2 && `Customer told: arrival ${windowText(minOf(pick[0]), minOf(pick[0]) + arrivalMinutes(minutes))}, ${onsiteText(minutes)} on site`, "", clean(b.details, 1500), "", "Booked online at kazzykohauling.com",
       ].filter((l) => l !== false && l !== undefined && l !== null);
       const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(process.env.GOOGLE_CALENDAR_ID)}/events`, {
         method: "POST",
@@ -275,8 +289,11 @@ export default async (req) => {
         }),
       });
       if (!res.ok) throw new Error(`insert ${res.status}`);
-      const whenLabel = b.v === 2 ? windowText(minOf(pick[0]), minOf(pick[1])) : slotLabel(pick);
-      return json({ ok: true, when: `${dayLabel(date)}, ${whenLabel}` });
+      if (b.v === 2) {
+        const arr = windowText(minOf(pick[0]), minOf(pick[0]) + arrivalMinutes(minutes));
+        return json({ ok: true, when: `${dayLabel(date)}, arrival ${arr} (${onsiteText(minutes)} on site)`, arrival: arr, onsite: onsiteText(minutes) });
+      }
+      return json({ ok: true, when: `${dayLabel(date)}, ${slotLabel(pick)}` });
     }
     return json({ error: "Method not allowed" }, 405);
   } catch (e) {
