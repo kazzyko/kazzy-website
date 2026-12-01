@@ -85,9 +85,9 @@ export function buildReminder(mode, ev, date, firstOfDay = false) {
     return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${at}. Reply here if you need to reschedule.`;
   }
   // Day-of wording set by the owner (Dec 1, 2026)
-  const hi = name ? `Good morning ${name}, the Kazzy & Ko. Hauling team is preparing to dispatch shortly.` : "Good morning, the Kazzy & Ko. Hauling team is preparing to dispatch shortly.";
+  const hi = name ? `Good morning ${name}, this is the Kazzy & Ko. Hauling team.` : "Good morning, this is the Kazzy & Ko. Hauling team.";
   const arrival = exact ? `an arrival time of ${when}` : `an arrival window of ${when}`;
-  return `${hi} We have you scheduled today with ${arrival}. The crew will send you a text when they are en route with their exact ETA.`;
+  return `${hi} We're preparing to dispatch and have you scheduled today with ${arrival}. Your crew will text you when they're en route with an exact ETA. Reply here if anything has changed.`;
 }
 
 // Decide which events get which reminder (pure, so it can be tested without Google)
