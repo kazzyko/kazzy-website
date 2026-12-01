@@ -86,8 +86,9 @@ export function buildReminder(mode, ev, date, firstOfDay = false) {
   }
   // Day-of wording set by the owner (Dec 1, 2026)
   const hi = name ? `Good morning ${name}, this is the Kazzy & Ko. Hauling team.` : "Good morning, this is the Kazzy & Ko. Hauling team.";
-  const arrival = exact ? `an arrival time of ${when}` : `an arrival window of ${when}`;
-  return `${hi} We're preparing to dispatch and have you scheduled today with ${arrival}. Your crew will text you when they're en route with an exact ETA. Reply here if anything has changed.`;
+  // First job of the day: set arrival time, no ETA promise (owner, Dec 1)
+  if (exact) return `${hi} We're preparing to dispatch, and your crew is scheduled to arrive at ${when} today. Reply here if anything has changed.`;
+  return `${hi} We're preparing to dispatch and have you scheduled today with an arrival window of ${when}. Your crew will text you when they're en route with an exact ETA. Reply here if anything has changed.`;
 }
 
 // Decide which events get which reminder (pure, so it can be tested without Google)
