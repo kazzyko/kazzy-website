@@ -88,7 +88,7 @@ export function buildReminder(mode, ev, date, firstOfDay = false) {
     return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${at}. Reply here if you need to reschedule.`;
   }
   // Day-of wording set by the owner (Dec 1, 2026)
-  const hi = name ? `Good morning ${name}, this is the Kazzy & Ko. Hauling team.` : "Good morning, this is the Kazzy & Ko. Hauling team.";
+  const hi = name ? `Good morning ${name}, this is the Kazzy & Ko Hauling team.` : "Good morning, this is the Kazzy & Ko Hauling team.";
   // First job of the day: set arrival time, no ETA promise (owner, Dec 1)
   if (exact) return `${hi} We're preparing to dispatch, and your crew is scheduled to arrive at ${when} today. Reply here if anything has changed.`;
   return `${hi} We're preparing to dispatch and have you scheduled today with an arrival window of ${when}. Your crew will text you when they're en route with an exact ETA. Reply here if anything has changed.`;
