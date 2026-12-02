@@ -24,8 +24,8 @@ import { phoneOf, firstNameOf } from "./job-reminders.mjs";
 const TZ = "America/Chicago";
 const LAKE_COLORS = new Set(["7", "9"]);
 const SKIP_TITLE = /\b(estim\w*|est|quotes?|site\s*visit|walk\s*-?\s*through|no\s*texts?)\b/i;
-const PLACE_ID = (process.env.GOOGLE_PLACE_ID || "ChIJe7CLNLQEqEcRs8-cMupO21Y").trim();
-export const REVIEW_LINK = `https://search.google.com/local/writereview?placeid=${PLACE_ID}`;
+// Owner's Google review short link (Dec 1, 2026) — same listing as place ID ChIJe7CLNLQEqEcRs8-cMupO21Y
+export const REVIEW_LINK = (process.env.GOOGLE_REVIEW_LINK || "https://g.page/r/CbPPnDLqTttWEAE/review").trim();
 const EVENING_CUTOFF_HOUR = 19; // jobs ending at 7 PM or later wait for the morning
 
 // ---------- time helpers (Chicago)
@@ -45,12 +45,13 @@ function addDays(date, n) {
   return t.toISOString().slice(0, 10);
 }
 
-// ---------- wording (owner-approved, Dec 1, 2026)
-export function buildThankYou(kind, ev) {
+// ---------- wording (owner-approved, Dec 1, 2026 evening). Evening texts say "today", morning texts "yesterday".
+export function buildThankYou(kind, ev, mode = "evening") {
   const name = firstNameOf(ev);
-  const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
-  if (kind === "THANKS") return `${hi} Thank you for your business and for taking the time to leave us a review! We truly value you as a customer and look forward to helping you again.`;
-  return `${hi} We truly value you as a customer and appreciate you trusting us with your pickup. A quick Google review helps other homeowners find us: ${REVIEW_LINK} If you've already left one, thank you!`;
+  const hi = name ? `Hi ${name}, it's Ben from Kazzy & Ko Hauling.` : "Hi, it's Ben from Kazzy & Ko Hauling.";
+  const when = mode === "morning" ? "yesterday" : "today";
+  if (kind === "THANKS") return `${hi} Thanks for choosing us ${when}, and thank you so much for the Google review! It really helps a small business like ours. If you ever need us again or know someone who does, we're just a text away. 🙏`;
+  return `${hi} Thanks for choosing us ${when}! If you haven't had a chance yet, a quick Google review would mean a lot: ${REVIEW_LINK} If you already left one, thank you so much, we really appreciate it! 🙏`;
 }
 
 // The marker line the check task writes: "Thank-you: ASK" / "Thank-you: THANKS" (others are ignored)
@@ -79,7 +80,7 @@ export function pickThankYous(mode, events, date) {
     const end = new Date(ev.end.dateTime);
     // The evening run only thanks jobs that ended before 7 PM; later ones wait for the morning
     if (mode === "evening" && (ymd(end) !== date || minuteOfDay(end) >= EVENING_CUTOFF_HOUR * 60)) continue;
-    out.push({ id: ev.id, to: phone.e164, kind, body: buildThankYou(kind, ev) });
+    out.push({ id: ev.id, to: phone.e164, kind, body: buildThankYou(kind, ev, mode) });
   }
   return out;
 }
