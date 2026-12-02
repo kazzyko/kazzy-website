@@ -34,8 +34,10 @@
 // Lead source on every form. Fills hidden fields so each Netlify lead (and the
 // lead email) says where the person came from:
 //   lead_source  Google Ads / Facebook-Instagram ad / Google Business Profile /
-//                Google search or Maps (not an ad) / Facebook-Instagram (not an ad) /
-//                Direct / another site's name
+//                Google search result (not an ad) / Facebook-Instagram (not an ad) /
+//                ChatGPT or other AI assistant / Tagged link / Direct / another site's name
+//                A Direct (or unknown) source gets the customer's "How did you hear
+//                about us?" answer added on submit: "Direct (...) — customer said: X".
 //   ad_campaign, ad_keyword  from utm_campaign / utm_term when the link carries them
 //   first_page   the page they first landed on
 // An ad visit is remembered for 30 days on that device, so someone who clicks an
@@ -69,6 +71,13 @@
     // utm_medium=paid (caught above) and the owners don't boost posts, so an
     // fbclid without those tags is the page, a post, a bio link or a share.
     touch = { source: 'Facebook/Instagram (not an ad)' };
+  } else if (/chatgpt|openai|perplexity|copilot|gemini|claude/.test(src)) {
+    // AI assistants add utm_source to the links they give (ChatGPT: utm_source=chatgpt.com).
+    // The ChatGPT app sends no referrer, so without this the visit read as Direct.
+    touch = { source: 'ChatGPT or other AI assistant (' + src + ')' };
+  } else if (src) {
+    // Any other tagged link (e.g. a QR code with utm_source=brochure)
+    touch = { source: 'Tagged link: ' + src + (med ? ' / ' + med : '') };
   }
   if (touch) {
     touch.campaign = p('utm_campaign');
@@ -87,7 +96,8 @@
     var label;
     if (!ref) label = 'Direct (typed in, bookmark or text link)';
     else if (ref === here) label = 'Direct (typed in, bookmark or text link)';
-    else if (/(^|\.)google\./.test(ref)) label = 'Google search or Maps (not an ad)';
+    else if (/chatgpt\.com|openai\.com|perplexity\.ai|copilot\.microsoft\.com|gemini\.google\.com|claude\.ai/.test(ref)) label = 'ChatGPT or other AI assistant (' + ref + ')';
+    else if (/(^|\.)google\./.test(ref)) label = 'Google search result (not an ad)';
     else if (/bing\.|yahoo\.|duckduckgo\./.test(ref)) label = 'Other search engine';
     else if (/facebook\.|instagram\.|fb\.me|l\.facebook/.test(ref)) label = 'Facebook/Instagram (not an ad)';
     else label = ref;
@@ -103,7 +113,12 @@
     var c = current();
     var set = function (form, name, val) { var el = form.querySelector('input[name="' + name + '"]'); if (el) el.value = val || ''; };
     Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
-      set(f, 'lead_source', c.source);
+      var source = c.source || '';
+      var heard = f.querySelector('[name="heard_about"]');
+      if (heard && heard.value && (!source || /^Direct/.test(source))) {
+        source = (source || 'Unknown') + ' — customer said: ' + heard.value;
+      }
+      set(f, 'lead_source', source);
       set(f, 'ad_campaign', c.campaign);
       set(f, 'ad_keyword', c.keyword);
       set(f, 'first_page', c.page);
