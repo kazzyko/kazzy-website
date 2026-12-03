@@ -197,10 +197,12 @@ export async function dayBlocks(tok, date) {
   const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
   if (!res.ok) throw new Error(`freebusy ${res.status}`);
   const items = (await res.json()).items || [];
+  // Each block keeps its calendar event (non-enumerable, never sent to the website) so the crew app can name who has a time
+  const withEv = (b, ev) => Object.defineProperty(b, "ev", { value: ev, enumerable: false });
   return items.filter((ev) => ev.status !== "cancelled" && ev.transparency !== "transparent").map((ev) => {
-    if (!ev.start?.dateTime) return { start: Date.parse(at(ev.start.date, "00:00")), end: Date.parse(at(ev.end.date, "00:00")), allDay: true, county: null };
-    return { start: Date.parse(ev.start.dateTime), end: Date.parse(ev.end.dateTime), allDay: false,
-      county: countyOfText(`${ev.location || ""}\n${ev.description || ""}\n${ev.summary || ""}`) };
+    if (!ev.start?.dateTime) return withEv({ start: Date.parse(at(ev.start.date, "00:00")), end: Date.parse(at(ev.end.date, "00:00")), allDay: true, county: null }, ev);
+    return withEv({ start: Date.parse(ev.start.dateTime), end: Date.parse(ev.end.dateTime), allDay: false,
+      county: countyOfText(`${ev.location || ""}\n${ev.description || ""}\n${ev.summary || ""}`) }, ev);
   });
 }
 export function fits(start, end, county, blocks) {

@@ -118,6 +118,20 @@ function jobOf(ev) {
     what, price, noTexts: SKIP_TITLE.test(ev.summary || "") };
 }
 
+// Who is in the way of a taken time: the first name on the job it overlaps (with the same 30-minute
+// different-county gap the scheduler uses), "Busy" for personal or all-day events, "Past" for times already gone
+function whoHas(date, slot, minutes, county, blocks) {
+  const start = Date.parse(at(date, slot)), end = start + minutes * 60000;
+  const hit = blocks.filter((b) => {
+    const buf = b.allDay || (county && b.county && county === b.county) ? 0 : 30 * 60000;
+    return b.start < end + buf && b.end + buf > start;
+  }).sort((a, b) => (a.allDay - b.allDay) || (Math.abs(a.start - start) - Math.abs(b.start - start)))[0];
+  if (!hit) return start <= Date.now() ? "Past" : "";
+  const ev = hit.ev || {};
+  if (hit.allDay || (!phoneOf(ev) && !ev.location)) return "Busy";
+  return clean(firstNameOf(ev) || fullNameOf(ev).split(/\s+/)[0], 12) || "Booked";
+}
+
 // ---------- handler
 export default async (req) => {
   const url = new URL(req.url), route = url.pathname.replace(/^\/api\/crew\/?/, "").replace(/\/$/, "");
@@ -146,7 +160,10 @@ export default async (req) => {
       const minutes = jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
       const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(`${url.searchParams.get("county") || ""} ${url.searchParams.get("addr") || ""}`);
       const blocks = await dayBlocks(await token(acct), date);
-      const slots = startTimes(date, minutes, county, blocks).map((t) => ({ id: t.id, label: t.label, ok: t.available || t.soon }));
+      const slots = startTimes(date, minutes, county, blocks).map((t) => {
+        const ok = t.available || t.soon;
+        return ok ? { id: t.id, label: t.label, ok } : { id: t.id, label: t.label, ok, who: whoHas(date, t.id, minutes, county, blocks) };
+      });
       return json({ date, day: dayLabel(date), minutes, onsite: onsiteText(minutes), slots });
     }
 

@@ -39,11 +39,14 @@ main{flex:1;overflow-y:auto;min-height:0}
 .days .pill span{display:block;font-size:10px;font-weight:600}.days .pill b{display:block;font-size:15px;font-weight:800;line-height:1.1}
 .calbtn{flex:none;width:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:1px solid #c9d7ef;background:#fff;color:#1d4ed8}
 .calbtn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-.meta{display:flex;justify-content:space-between;margin:6px 0 4px;font-size:11px}.meta span{color:#5b6b8c}
-.slots{display:grid;gap:4px}
-.slots button{min-width:0;border-radius:8px;padding:0 2px;min-height:36px;font-size:12px;white-space:nowrap;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#0f2557}
+.meta{display:flex;justify-content:space-between;margin:5px 0 3px;font-size:11px}.meta span{color:#5b6b8c}
+.slots{display:grid;gap:3px}
+.slots button{min-width:0;border-radius:8px;padding:0 2px;min-height:32px;font-size:12px;white-space:nowrap;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#0f2557}
 .slots button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-.slots button:disabled{background:#f4f8ff;color:#b6c0d4;border:1px dashed #d6e2f5;text-decoration:line-through}
+.slots button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.slots button:disabled{background:#f4f8ff;color:#9aa6bd;border:1px dashed #d6e2f5;cursor:default}
+.slots button s{text-decoration-thickness:1.5px}
+.slots small{display:block;font-size:9.5px;font-weight:600;color:#7c8aa5;margin-top:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .form{padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .span2{grid-column:span 2}.rel{position:relative}
 .estbtn{width:100%;min-height:40px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:9px;font-size:13px;font-weight:700;padding:0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -261,15 +264,19 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     var days = [0, 1, 2, 3, 4].map(function (n) { var d = addDays(today, n), on = +d === +S.day;
       return '<button class="pill' + (on ? ' on' : '') + '" data-a="day" data-v="' + ymd(d) + '"><span>' + (n === 0 ? 'Today' : DOW[d.getDay()]) + '</span><b>' + d.getDate() + '</b></button>'; }).join('');
     var inRow = [0, 1, 2, 3, 4].some(function (n) { return +addDays(today, n) === +S.day; });
-    // Arrival windows, same as the website (taken windows hidden). All windows fall between 8 AM and 6 PM, so AM/PM is left off the buttons.
-    var open = S.slots.filter(function (t) { return t.ok; }), taken = S.slots.length - open.length;
-    var slots = !open.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No open times this day.') + '</div>' :
-      '<div class="slots" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + open.map(function (t) {
-        return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + esc(t.label.replace(/\s?[AP]M/g, '')) + '</button>'; }).join('') + '</div>';
+    // Arrival windows, same as the website. Taken ones stay visible, crossed out, with the first name of the job in the way.
+    // All windows fall between 8 AM and 6 PM, so AM/PM is left off the buttons.
+    var nOpen = S.slots.filter(function (t) { return t.ok; }).length;
+    var short = function (t) { return esc(t.label.replace(/\s?[AP]M/g, '')); };
+    var slots = !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No times this day.') + '</div>' :
+      '<div class="slots" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + S.slots.map(function (t) {
+        if (!t.ok) return '<button disabled aria-label="' + esc(t.label + ' taken' + (t.who ? ', ' + t.who : '')) + '"><s>' + short(t) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
+        return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + short(t) + '</button>'; }).join('') + '</div>' +
+      '';
     var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
     var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };
     return '<section class="card" style="padding:8px"><div class="days">' + days + '<button class="calbtn' + (inRow ? '' : ' on') + '" data-a="cal" aria-label="Pick another date">' + ICON.cal + '</button></div>' +
-      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival windows · ' + esc(S.onsite.replace('about ', '')) + ' job' + (taken ? ' · ' + taken + ' taken' : '') + '</span></div>' + slots + '</section>' +
+      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival windows · ' + esc(S.onsite.replace('about ', '')) + ' job' + (S.slots.length && !nOpen ? ' · <b style="color:#b91c1c">none open</b>' : S.slots.length - nOpen ? ' · ' + (S.slots.length - nOpen) + ' taken' : '') + '</span></div>' + slots + '</section>' +
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
