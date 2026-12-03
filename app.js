@@ -753,3 +753,81 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 })();
+
+// Address suggestions (Google Places, through /api/places so the key stays private).
+// Typing 3+ characters in a "Service address" field shows up to 5 real addresses; picking one
+// fills the full address and, where the form has them, the ZIP and county (with change events,
+// so the booking times refresh). Browser autofill still works: it doesn't trigger suggestions.
+(function () {
+  var fields = document.querySelectorAll('input[name="service_address"]');
+  if (!fields.length || !window.fetch) return;
+  function token() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  Array.prototype.forEach.call(fields, function (input) {
+    var form = input.form, session = token(), timer = 0, active = -1, items = [], last = '';
+    var wrap = input.parentNode; if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+    var box = document.createElement('div');
+    box.className = 'addr-suggest'; box.hidden = true; box.setAttribute('role', 'listbox');
+    box.id = (input.id || 'addr') + '-suggest';
+    input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', box.id);
+    input.insertAdjacentElement('afterend', box);
+    function close() { box.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); }
+    function mark() { Array.prototype.forEach.call(box.querySelectorAll('.addr-opt'), function (el, i) { el.classList.toggle('on', i === active); }); }
+    function render() {
+      box.innerHTML = '';
+      if (!items.length) return close();
+      items.forEach(function (s, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'addr-opt'; b.setAttribute('role', 'option');
+        var m = document.createElement('strong'); m.textContent = s.main;
+        var sub = document.createElement('span'); sub.textContent = s.sub;
+        b.appendChild(m); b.appendChild(sub);
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () { pick(i); });
+        box.appendChild(b);
+      });
+      var g = document.createElement('div'); g.className = 'addr-google'; g.textContent = 'Powered by Google';
+      box.appendChild(g);
+      box.hidden = false; input.setAttribute('aria-expanded', 'true'); mark();
+    }
+    function setField(name, val) {
+      var el = form && form.querySelector('[name="' + name + '"]');
+      if (!el || !val) return;
+      if (el.tagName === 'SELECT') {
+        var opt = Array.prototype.find.call(el.options, function (o) { return o.value === val || o.text === val; });
+        if (!opt) return; el.value = opt.value;
+      } else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function pick(i) {
+      var s = items[i]; if (!s) return;
+      input.value = s.main + (s.sub ? ', ' + s.sub : ''); close();
+      fetch('/api/places?id=' + encodeURIComponent(s.id) + '&s=' + session).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.address) input.value = d.address;
+        if (d) { setField('zip_code', d.zip); setField('service_county', d.county); }
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }).catch(function () {});
+      session = token(); // next address starts a new session
+    }
+    input.addEventListener('input', function (e) {
+      if (!e.inputType) return; // browser autofill or script: no suggestions
+      var q = input.value.trim(); clearTimeout(timer);
+      if (q.length < 3) { items = []; return close(); }
+      timer = setTimeout(function () {
+        if (q === last) return; last = q;
+        fetch('/api/places?q=' + encodeURIComponent(q) + '&s=' + session).then(function (r) { return r.json(); }).then(function (d) {
+          if (input.value.trim() !== q) return;
+          items = (d && d.suggestions) || []; active = -1; render();
+        }).catch(function () {});
+      }, 250);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); mark(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); mark(); e.preventDefault(); }
+      else if (e.key === 'Enter' && active >= 0) { pick(active); e.preventDefault(); }
+      else if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+  });
+})();
