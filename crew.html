@@ -22,7 +22,7 @@ input,select{font:inherit;font-size:16px;color:#0f2557;border:1px solid #c9d7ef;
 input:focus,select:focus{outline:2px solid #3b82f6;outline-offset:0;border-color:#3b82f6}
 .app{height:100%;display:flex;flex-direction:column}
 header{background:#102a63;color:#fff;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;flex:none}
-.logo{width:28px;height:28px;border-radius:7px;background:#facc15;color:#102a63;display:flex;align-items:center;justify-content:center;font:800 11px 'Plus Jakarta Sans',sans-serif;flex:none}
+.logo{width:36px;height:36px;flex:none;display:block;object-fit:contain;margin:-3px 0}
 .ttl{font:800 15px 'Plus Jakarta Sans',sans-serif;flex:1}
 .who{display:flex;background:#16367d;border-radius:9px;padding:2px}
 .who button{border:0;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:700;min-height:30px;background:transparent;color:#93c5fd}
@@ -253,7 +253,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 
   // ---------------- views
   function header(title) {
-    return '<header><div class="logo">K&amp;K</div><div class="ttl">' + title + '</div><div class="who">' +
+    return '<header><img class="logo" src="logo-112.webp" alt="Kazzy &amp; Ko Hauling" width="36" height="36"><div class="ttl">' + title + '</div><div class="who">' +
       ['Ben', 'Jordan'].map(function (n) { return '<button data-a="by" data-v="' + n + '" class="' + (S.by === n ? 'on' : '') + '">' + n + '</button>'; }).join('') +
       '</div><button class="toolsbtn" data-a="tools" aria-label="Tools: price calculator and prices">' + ICON.tools + 'Tools</button></header>';
   }
@@ -359,7 +359,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     return '';
   }
   function loginView() {
-    return '<div class="login card"><div class="logo" style="width:48px;height:48px;font-size:16px;margin:0 auto">K&amp;K</div><h1 style="font:800 20px \'Plus Jakarta Sans\',sans-serif;margin:12px 0 0">Crew app</h1>' +
+    return '<div class="login card"><img src="logo-512.png" alt="Kazzy &amp; Ko Hauling" width="96" height="96" style="display:block;margin:0 auto"><h1 style="font:800 20px \'Plus Jakarta Sans\',sans-serif;margin:12px 0 0">Crew app</h1>' +
       '<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" aria-label="PIN" placeholder="PIN">' +
       '<div class="err" id="perr"></div><button class="btnp" data-a="login" style="width:100%">Log in</button><div style="font-size:12px;color:#5b6b8c;margin-top:10px">You only need to do this once on this phone.</div></div>';
   }
