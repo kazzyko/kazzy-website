@@ -1,0 +1,253 @@
+// Crew app backend (kazzykohauling.com/crew), owner request Dec 3, 2026.
+//   POST /api/crew/login      {pin}            -> sets a 1-year login cookie on this phone
+//   GET  /api/crew/me                          -> 200 if logged in, 401 if not
+//   GET  /api/crew/slots?date&service&estimate&loc&zip&county -> start times (staff may book short-notice times)
+//   POST /api/crew/book       {...}            -> calendar event + optional confirmation text
+//   GET  /api/crew/jobs                        -> every job from today through 120 days out
+//   POST /api/crew/omw        {id, eta, by}    -> "on the way" text to that job's customer
+//   GET  /api/crew/leads                       -> website "call me" leads not booked or dismissed
+//   POST /api/crew/lead-done  {id}             -> remove a lead from the Callbacks list
+//
+// Netlify environment variables: CREW_PIN (the login PIN), plus the ones the booking form and
+// texts already use (GOOGLE_SERVICE_ACCOUNT, GOOGLE_CALENDAR_ID, GMAIL_APP_PASSWORD, PING_TO).
+// Changing CREW_PIN logs every phone out. Phone bookings never fire GA, the Meta pixel or Google Ads:
+// this runs on the server and the crew page loads none of those tags.
+
+import crypto from "node:crypto";
+import { getStore } from "@netlify/blobs";
+import nodemailer from "nodemailer";
+import { TZ, at, account, token, dayBlocks, dayLabel, hm, minOf, jobMinutes, startTimes, countyOfZip, countyOfText,
+  windowText, arrivalMinutes, onsiteText, todayChicago } from "./booking.mjs";
+import { buildText } from "./submission-created.mjs";
+import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
+
+const COOKIE = "kkcrew";
+const YEAR = 365 * 86400;
+const LAKE_COLORS = new Set(["7", "9"]);
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
+const clean = (v, max) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+
+// ---------- login
+function secret() {
+  const pin = String(process.env.CREW_PIN || "").trim();
+  if (!pin) return null;
+  return crypto.createHash("sha256").update(`kkcrew|${pin}|${process.env.GOOGLE_SERVICE_ACCOUNT || ""}`).digest();
+}
+function sign(payload, key) { return crypto.createHmac("sha256", key).update(payload).digest("base64url"); }
+function makeToken(key) {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + YEAR * 1000 })).toString("base64url");
+  return `${payload}.${sign(payload, key)}`;
+}
+function loggedIn(req, key) {
+  const m = (req.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
+  if (!m || !key) return false;
+  const [payload, sig] = m[1].split(".");
+  if (!payload || !sig) return false;
+  const good = sign(payload, key);
+  if (good.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(sig))) return false;
+  try { return JSON.parse(Buffer.from(payload, "base64url").toString()).exp > Date.now(); } catch { return false; }
+}
+async function tooManyTries(ip, failed) {
+  // 10 wrong PINs per hour per network address, then a 1-hour lockout
+  const store = getStore({ name: "crew-auth", consistency: "strong" });
+  const k = `fail_${crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
+  const rec = (await store.get(k, { type: "json" })) || { n: 0, t: Date.now() };
+  if (Date.now() - rec.t > 3600000) { rec.n = 0; rec.t = Date.now(); }
+  if (failed) { rec.n += 1; await store.setJSON(k, rec); }
+  return rec.n >= 10;
+}
+
+// ---------- texts (same queue + KKLEAD ping as the website)
+function e164(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  return d.length === 10 ? "+1" + d : null;
+}
+async function queueText(to, body, pingText) {
+  const store = getStore({ name: "customer-texts", consistency: "strong" });
+  await store.setJSON(`${Date.now()}_${to}`, { to, body, created: new Date().toISOString() });
+  const pass = process.env.GMAIL_APP_PASSWORD, toAddr = process.env.PING_TO;
+  if (!pass || !toAddr) return;
+  const user = process.env.GMAIL_USER || "kazzykohauling@gmail.com";
+  try {
+    const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    await mail.sendMail({ from: user, to: toAddr, subject: "KKLEAD", text: `KKLEAD ${pingText}`.replace(/[–—]/g, "-").slice(0, 150) });
+  } catch (e) { console.log("Ping failed:", e.message); }
+}
+
+// ---------- calendar
+async function listEvents(tok, fromDate, days) {
+  const cal = process.env.GOOGLE_CALENDAR_ID, out = [];
+  const end = new Date(`${fromDate}T12:00:00Z`); end.setUTCDate(end.getUTCDate() + days);
+  let pageToken = "";
+  do {
+    const q = new URLSearchParams({ timeMin: at(fromDate, "00:00"), timeMax: at(end.toISOString().slice(0, 10), "00:00"),
+      singleEvents: "true", orderBy: "startTime", maxResults: "250" });
+    if (pageToken) q.set("pageToken", pageToken);
+    const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
+    if (!res.ok) throw new Error(`events ${res.status}`);
+    const data = await res.json();
+    out.push(...(data.items || []));
+    pageToken = data.nextPageToken || "";
+  } while (pageToken && out.length < 1000);
+  return out;
+}
+const ymdChicago = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+const minuteChicago = (d) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value])); return Number(p.hour) * 60 + Number(p.minute); };
+function fullNameOf(ev) {
+  const m = String(ev.description || "").match(/^Name:\s*([^\n]+)/im);
+  if (m) return m[1].trim();
+  const t = String(ev.summary || "").split(/\s+[-–—]\s+/).map((x) => x.trim()).filter(Boolean);
+  if (t.length >= 2 && /^(junk|light|property|estate|curbside|demo|cleanout)/i.test(t[0])) return t[1];
+  return t[0] || "Job";
+}
+function jobOf(ev) {
+  const desc = String(ev.description || "");
+  // "Steve - Wohlfeil": a single capitalized word after the dash is a last name, not the job
+  const parts = String(ev.summary || "").split(/\s+[-–—]\s+/).map((x) => x.trim()).filter(Boolean);
+  const lastName = !/^Name:/im.test(desc) && parts.length === 2 && /^[A-Z][a-z'’]+$/.test(parts[1]) ? parts[1] : "";
+  const price = (desc.match(/\$\s?[\d,]+/) || [""])[0].replace(/\s/g, "");
+  const items = (desc.match(/^Items:\s*([^\n]+)/im) || desc.match(/^Items located:\s*([^\n]+)/im) || [])[1];
+  const service = (desc.match(/^Service:\s*([^\n]+)/im) || [])[1];
+  const what = clean(items || service || (lastName ? "" : parts.slice(1).find((x) => !/\d{3}.*\d{4}/.test(x))) || "", 80);
+  const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
+  const phone = phoneOf(ev);
+  return { id: ev.id, date: ymdChicago(start), start: minuteChicago(start), end: minuteChicago(end), title: ev.summary || "",
+    name: clean(fullNameOf(ev) + (lastName ? " " + lastName : ""), 60), first: firstNameOf(ev), phone: phone ? phone.digits : "", address: clean(ev.location || "", 160),
+    what, price, noTexts: SKIP_TITLE.test(ev.summary || "") };
+}
+
+// ---------- handler
+export default async (req) => {
+  const url = new URL(req.url), route = url.pathname.replace(/^\/api\/crew\/?/, "").replace(/\/$/, "");
+  const key = secret();
+  if (!key) return json({ error: "The crew app isn't set up yet (CREW_PIN missing)." }, 503);
+
+  if (route === "login" && req.method === "POST") {
+    const ip = req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "unknown";
+    if (await tooManyTries(ip, false)) return json({ error: "Too many wrong PINs. Try again in an hour." }, 429);
+    const b = await req.json().catch(() => ({}));
+    const pin = String(b.pin || ""), want = String(process.env.CREW_PIN || "").trim();
+    const ok = pin.length === want.length && crypto.timingSafeEqual(Buffer.from(pin), Buffer.from(want));
+    if (!ok) { await tooManyTries(ip, true); return json({ error: "Wrong PIN." }, 401); }
+    return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=${makeToken(key)}; Path=/api/crew; Max-Age=${YEAR}; HttpOnly; Secure; SameSite=Strict` });
+  }
+  if (!loggedIn(req, key)) return json({ error: "login" }, 401);
+  if (route === "me") return json({ ok: true });
+
+  const acct = account();
+  if (acct.problem) return json({ error: acct.problem }, 503);
+
+  try {
+    if (route === "slots" && req.method === "GET") {
+      const date = url.searchParams.get("date") || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayChicago()) return json({ error: "Pick today or a later date." }, 400);
+      const minutes = jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
+      const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(url.searchParams.get("county"));
+      const blocks = await dayBlocks(await token(acct), date);
+      const slots = startTimes(date, minutes, county, blocks).map((t) => ({ id: t.id, label: t.label, ok: t.available || t.soon }));
+      return json({ date, day: dayLabel(date), minutes, onsite: onsiteText(minutes), slots });
+    }
+
+    if (route === "book" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const name = clean(b.name, 80), phone = clean(b.phone, 30), address = clean(b.address, 200);
+      const service = clean(b.service, 60) || "Junk Removal", date = clean(b.date, 10), slot = clean(b.slot, 5);
+      const by = clean(b.by, 20) || "Ben", heard = clean(b.heard, 60), zip = clean(b.zip, 10);
+      if (name.length < 2 || !e164(phone) || address.length < 5) return json({ error: "Fill in the name, a 10-digit phone number and the address." }, 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayChicago()) return json({ error: "Pick today or a later date." }, 400);
+      if (!/^\d{2}:\d{2}$/.test(slot)) return json({ error: "Pick a time." }, 400);
+      const county = countyOfZip(zip) || countyOfText(`${b.county || ""} ${address}`);
+      const minutes = jobMinutes(service, b.estimate, b.location);
+      const tok = await token(acct);
+      const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
+      if (!open || !(open.available || open.soon)) return json({ error: "That time was just taken. Pick another time.", taken: true }, 409);
+      const startMin = minOf(slot), arrival = windowText(startMin, startMin + arrivalMinutes(minutes));
+      const flags = [b.estVisit && "Estimate", b.noTexts && "No texts"].filter(Boolean);
+      const lines = [
+        `Name: ${name}`, `Phone: ${phone}`, b.email && `Email: ${clean(b.email, 120)}`, `Address: ${address}`,
+        zip && `ZIP: ${zip}`, county && `County: ${county}`, `Service: ${service}`,
+        b.items && `Items: ${clean(b.items, 300)}`, b.estimate && `Estimate: ${clean(b.estimate, 80)}`,
+        `Customer told: arrival ${arrival}, ${onsiteText(minutes)} on site`,
+        `How they heard: ${heard || "Not asked"}`, "", `Booked by phone (${by}) in the crew app`,
+      ].filter(Boolean);
+      const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(process.env.GOOGLE_CALENDAR_ID)}/events`, {
+        method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: [service, name, phone, ...flags].join(" – "),
+          location: zip && !address.includes(zip) ? `${address} ${zip}` : address,
+          description: lines.join("\n"),
+          start: { dateTime: at(date, slot), timeZone: TZ }, end: { dateTime: at(date, hm(startMin + minutes)), timeZone: TZ },
+        }),
+      });
+      if (!res.ok) throw new Error(`insert ${res.status}`);
+      const when = `${dayLabel(date)}, arrival ${arrival}`;
+      let texted = false;
+      if (b.sendText && !b.noTexts) {
+        await queueText(e164(phone), buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }), `Phone booking: ${name.split(/\s+/)[0]} ${when}`);
+        texted = true;
+      }
+      return json({ ok: true, when, texted });
+    }
+
+    if (route === "jobs" && req.method === "GET") {
+      const events = await listEvents(await token(acct), todayChicago(), 120);
+      const sent = getStore({ name: "crew-omw", consistency: "strong" });
+      const jobs = [];
+      for (const ev of events) {
+        if (ev.status === "cancelled" || !ev.start?.dateTime || !ev.end?.dateTime || LAKE_COLORS.has(String(ev.colorId || ""))) continue;
+        const j = jobOf(ev);
+        if (!j.phone && !j.address) continue; // personal events (no customer phone or address)
+        j.omwSent = !!(await sent.get(ev.id));
+        jobs.push(j);
+      }
+      return json({ today: todayChicago(), jobs });
+    }
+
+    if (route === "omw" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const id = clean(b.id, 200), eta = clean(b.eta, 20), by = clean(b.by, 20) || "Ben";
+      const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(process.env.GOOGLE_CALENDAR_ID)}/events/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${await token(acct)}` } });
+      if (!r.ok) return json({ error: "Couldn't find that job." }, 404);
+      const ev = await r.json(), phone = phoneOf(ev);
+      if (!phone) return json({ error: "That job has no customer phone number." }, 400);
+      const first = firstNameOf(ev), hi = first ? `Hi ${first}, this is ${by} with Kazzy & Ko Hauling.` : `Hi, this is ${by} with Kazzy & Ko Hauling.`;
+      const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in about ${eta.replace(/min$/i, "minutes")}`;
+      await queueText(phone.e164, `${hi} Our crew is on the way and should arrive ${arrive}. See you soon!`, `On my way: ${first || "customer"}`);
+      await getStore({ name: "crew-omw", consistency: "strong" }).setJSON(ev.id, { at: new Date().toISOString(), eta });
+      return json({ ok: true });
+    }
+
+    if (route === "leads" && req.method === "GET") {
+      const store = getStore({ name: "crew-leads", consistency: "strong" });
+      const { blobs } = await store.list();
+      const leads = [];
+      for (const bl of blobs) { const l = await store.get(bl.key, { type: "json" }); if (l && !l.done) leads.push({ id: bl.key, ...l }); }
+      if (leads.length) {
+        // Hide leads that already have a job on the calendar (same phone), from 14 days back to 120 days ahead
+        const back = new Date(); back.setDate(back.getDate() - 14);
+        const events = await listEvents(await token(acct), ymdChicago(back), 134);
+        const booked = new Set(events.map((ev) => phoneOf(ev)?.digits).filter(Boolean));
+        for (let i = leads.length - 1; i >= 0; i--) if (booked.has(leads[i].phone)) leads.splice(i, 1);
+      }
+      leads.sort((a, b) => String(a.created).localeCompare(String(b.created)));
+      return json({ leads });
+    }
+
+    if (route === "lead-done" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const store = getStore({ name: "crew-leads", consistency: "strong" });
+      const k = clean(b.id, 100), l = await store.get(k, { type: "json" });
+      if (l) await store.setJSON(k, { ...l, done: new Date().toISOString() });
+      return json({ ok: true });
+    }
+
+    return json({ error: "Not found" }, 404);
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Something went wrong talking to Google Calendar. Try again.", detail: String(e && e.message || e) }, 502);
+  }
+};
+
+export const config = { path: "/api/crew/*" };

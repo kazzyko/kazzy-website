@@ -1,0 +1,13 @@
+{
+  "name": "Kazzy & Ko Crew",
+  "short_name": "K&K Crew",
+  "start_url": "/crew",
+  "scope": "/crew",
+  "display": "standalone",
+  "background_color": "#f4f8ff",
+  "theme_color": "#102a63",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/logo-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

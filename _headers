@@ -16,3 +16,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=()
   X-Frame-Options: SAMEORIGIN
+
+# Private crew app: never indexed, never cached
+/crew*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

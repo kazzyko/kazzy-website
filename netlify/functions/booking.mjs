@@ -10,7 +10,7 @@
 
 import crypto from "node:crypto";
 
-const TZ = "America/Chicago";
+export const TZ = "America/Chicago";
 const SHORT_SLOTS = [["06:00", "08:00"], ["08:00", "10:00"], ["10:00", "12:00"], ["12:00", "14:00"], ["14:00", "16:00"], ["16:00", "18:00"]];
 const LONG_SLOTS = [["06:00", "12:00"], ["12:00", "18:00"]];
 const LONG_SERVICES = new Set(["Light Demolition", "Property Cleanout"]);
@@ -28,8 +28,8 @@ function offset(date) {
   const m = name.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
   return m ? `${m[1]}${m[2].padStart(2, "0")}:${m[3] || "00"}` : "-06:00";
 }
-const at = (date, hhmm) => `${date}T${hhmm}:00${offset(date)}`;
-const todayChicago = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+export const at = (date, hhmm) => `${date}T${hhmm}:00${offset(date)}`;
+export const todayChicago = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 
 function hourLabel(hhmm) {
   const h = parseInt(hhmm, 10);
@@ -39,7 +39,7 @@ function slotLabel([s, e]) {
   const a = hourLabel(s), b = hourLabel(e);
   return a.ap === b.ap ? `${a.n}–${b.n} ${b.ap}` : `${a.n} ${a.ap}–${b.n} ${b.ap}`;
 }
-function dayLabel(date) {
+export function dayLabel(date) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" })
     .format(new Date(`${date}T12:00:00Z`));
 }
@@ -50,7 +50,7 @@ function validDate(date) {
 }
 
 // ---------- Google auth (service account, signed JWT)
-function account() {
+export function account() {
   // Returns the service account, or a plain-English setup problem (no secrets are ever shown)
   const raw = (process.env.GOOGLE_SERVICE_ACCOUNT || "").trim();
   if (!raw) return { problem: "Setup: GOOGLE_SERVICE_ACCOUNT is missing or empty for this deploy." };
@@ -62,7 +62,7 @@ function account() {
   if (!a.client_email || !a.private_key) return { problem: "Setup: GOOGLE_SERVICE_ACCOUNT is JSON but is missing client_email or private_key. Paste the whole downloaded key file." };
   return { email: a.client_email, key: a.private_key.replace(/\\n/g, "\n") };
 }
-async function token(acct) {
+export async function token(acct) {
   const now = Math.floor(Date.now() / 1000);
   const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
@@ -177,8 +177,8 @@ export function bookingNote(minutes) {
   const arr = arrivalMinutes(minutes);
   return `Each time is your arrival window (${arr < 60 ? `${arr} minutes` : "1 hour"}). Estimated time on site: ${onsiteText(minutes)}.`;
 }
-const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+export const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+export const minOf = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 function clockLabel(min) {
   const h = Math.floor(min / 60), m = min % 60;
   return { n: `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}`, ap: h < 12 ? "AM" : "PM" };
@@ -189,7 +189,7 @@ export function windowText(startMin, endMin) {
 }
 const lengthText = (m) => (m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : m % 60 ? `${m / 60} hours` : `${m / 60} hours`);
 
-async function dayBlocks(tok, date) {
+export async function dayBlocks(tok, date) {
   const cal = process.env.GOOGLE_CALENDAR_ID;
   const next = new Date(`${date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
   const nd = next.toISOString().slice(0, 10);

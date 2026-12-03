@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>K&amp;K Crew</title>
+<link rel="manifest" href="crew.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="K&amp;K Crew">
+<meta name="theme-color" content="#102a63">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<!-- Private staff tool: no Google Analytics, Google Ads or Meta tags on purpose. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f4f8ff;font-family:Inter,system-ui,sans-serif;color:#0f2557;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;font-size:16px;color:#0f2557;border:1px solid #c9d7ef;border-radius:9px;padding:6px 10px;background:#fff;width:100%;min-height:40px}
+input:focus,select:focus{outline:2px solid #3b82f6;outline-offset:0;border-color:#3b82f6}
+.app{height:100%;display:flex;flex-direction:column}
+header{background:#102a63;color:#fff;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;flex:none}
+.logo{width:28px;height:28px;border-radius:7px;background:#facc15;color:#102a63;display:flex;align-items:center;justify-content:center;font:800 11px 'Plus Jakarta Sans',sans-serif;flex:none}
+.ttl{font:800 15px 'Plus Jakarta Sans',sans-serif;flex:1}
+.who{display:flex;background:#16367d;border-radius:9px;padding:2px}
+.who button{border:0;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:700;min-height:30px;background:transparent;color:#93c5fd}
+.who button.on{background:#facc15;color:#102a63}
+.toolsbtn{background:#facc15;color:#102a63;border:0;border-radius:9px;min-height:34px;padding:0 9px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px}
+main{flex:1;overflow-y:auto;min-height:0}
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.card{background:#fff;border:1px solid #d6e2f5;border-radius:12px}
+.lb{font-size:10px;font-weight:800;color:#5b6b8c;letter-spacing:.04em;display:block;margin:0 0 2px}
+.pill{border-radius:9px;border:1px solid #c9d7ef;background:#fff;color:#0f2557}
+.pill.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.days{display:flex;gap:4px}
+.days .pill{flex:1;min-width:0;padding:4px 0;min-height:42px}
+.days .pill span{display:block;font-size:10px;font-weight:600}.days .pill b{display:block;font-size:15px;font-weight:800;line-height:1.1}
+.calbtn{flex:none;width:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:1px solid #c9d7ef;background:#fff;color:#1d4ed8}
+.calbtn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.meta{display:flex;justify-content:space-between;margin:6px 0 4px;font-size:11px}.meta span{color:#5b6b8c}
+.slots{display:grid;gap:4px}
+.slots button{min-width:0;border-radius:8px;padding:0;min-height:38px;font-size:12px;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#0f2557}
+.slots button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.slots button:disabled{background:#f4f8ff;color:#b6c0d4;border:1px dashed #d6e2f5;text-decoration:line-through}
+.form{padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.span2{grid-column:span 2}.rel{position:relative}
+.estbtn{width:100%;min-height:40px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:9px;font-size:13px;font-weight:700;padding:0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:3px;background:#fff;border:1px solid #d6e2f5;border-radius:10px;box-shadow:0 8px 24px rgba(15,37,87,.16);overflow:hidden}
+.sug button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eef3fb;padding:7px 10px;min-height:44px}
+.sug b{display:block;font-size:14px}.sug span{display:block;font-size:12px;color:#5b6b8c}
+.sug .g{padding:3px 10px;font-size:10px;color:#5b6b8c;text-align:right}
+.ok{font-size:11px;color:#15803d;margin-top:2px;font-weight:600}
+.tg{display:flex;gap:5px}
+.tg label{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;border-radius:9999px;padding:0 6px;min-height:36px;cursor:pointer;white-space:nowrap;background:#fff;border:1px solid #d6e2f5;color:#5b6b8c}
+.tg label.on{background:#eff6ff;border-color:#93c5fd;color:#102a63}
+.tg input{width:15px;height:15px;min-height:0;margin:0;flex:none;accent-color:#1d4ed8}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.phases button{background:#fff;color:#102a63;border:1px solid #93c5fd;border-radius:10px;min-height:42px;padding:2px 4px;font-size:13px;font-weight:700;line-height:1.15}
+.phases small{display:block;font-size:9px;color:#1d4ed8;font-weight:800}
+.bar{flex:none;background:#fff;border-top:1px solid #d6e2f5;padding:6px 12px}
+.bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.bar .txt{flex:1;min-width:0;font-size:12px;line-height:1.3}.bar .txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .txt span{color:#5b6b8c}
+.btn2{flex:none;background:#fff;border:1px solid #c9d7ef;color:#334a75;border-radius:10px;min-height:44px;padding:0 10px;font-size:13px;font-weight:600}
+.btnp{flex:none;border:0;border-radius:10px;padding:0 18px;min-height:44px;font-weight:800;font-size:15px;background:#1d4ed8;color:#fff}
+.btnp:disabled{background:#dbeafe;color:#5b6b8c}
+nav{flex:none;background:#fff;border-top:1px solid #d6e2f5;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:#fff;color:#334a75;min-height:52px;border-top:3px solid transparent}
+nav button.on{background:#eff6ff;color:#1d4ed8;border-top-color:#1d4ed8}
+nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-weight:700;color:#5b6b8c;min-height:12px}nav small.red{color:#b91c1c}
+.job{padding:8px 10px}.job.focus{border:2px solid #1d4ed8}
+.jr{display:flex;align-items:baseline;gap:8px}.jt{font-size:13px;color:#1d4ed8;white-space:nowrap;font-weight:700}
+.jn{font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.jp{font-size:13px;font-weight:700}
+.js{font-size:12px;color:#5b6b8c;margin:1px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:4px}
+.ib{flex:1;min-width:0;min-height:44px;border:1px solid #c9d7ef;background:#fff;color:#1d4ed8;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;padding:0;text-decoration:none}
+.ib.p{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.ib.mute{color:#5b6b8c}
+.age{font-size:11px;font-weight:800;border-radius:9999px;padding:2px 8px;background:#fef9c3;color:#854d0e}.age.old{background:#fee2e2;color:#991b1b}
+.empty{padding:16px;text-align:center;color:#5b6b8c;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;z-index:40;background:#102a63;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.4;max-width:92vw;box-shadow:0 6px 20px rgba(15,37,87,.3)}
+.ov{position:fixed;inset:0;background:rgba(11,29,69,.45);display:flex;align-items:flex-end;justify-content:center;padding:10px 10px 0;z-index:20}
+.ov.c{align-items:center;padding:14px}
+.sheet{background:#fff;border-radius:16px 16px 0 0;width:560px;max-width:100%;display:flex;flex-direction:column;max-height:88vh}
+.ov.c .sheet{border-radius:16px;width:380px;padding:12px}
+.sh{display:flex;align-items:center;gap:5px;padding:9px 10px 7px;border-bottom:1px solid #d6e2f5}
+.sh .pill{border-radius:9999px;padding:0 10px;min-height:36px;font-size:13px;font-weight:700;white-space:nowrap}
+.x{background:#fff;border:1px solid #c9d7ef;border-radius:9px;width:40px;height:40px;font-size:18px;flex:none;color:#0f2557}
+.sp{flex:1}
+.chk{padding:7px 12px;background:#fefce8;border-bottom:1px solid #fde047}
+.chk .h{font-size:10px;font-weight:800;color:#a16207;letter-spacing:.04em}
+.chk .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.chk label{display:flex;gap:7px;align-items:flex-start;font-size:13px;padding:3px 0;cursor:pointer}
+.chk input{width:16px;height:16px;min-height:0;margin-top:1px;flex:none;accent-color:#a16207}
+.chk .done{color:#8a6d1d;text-decoration:line-through}
+.lines{flex:1;overflow-y:auto;padding:8px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.lines .gt{font-size:10px;font-weight:800;color:#5b6b8c;letter-spacing:.04em;margin-bottom:3px}
+.lines .q{background:#eff6ff;border-radius:9px;padding:7px 10px;font-size:14px;line-height:1.4;margin-bottom:4px}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.grid7 .h{text-align:center;font-size:11px;font-weight:700;color:#5b6b8c}
+.grid7 button{border-radius:9px;min-height:40px;font-size:14px;font-weight:700;background:#eff6ff;color:#0f2557;border:1px solid #dbeafe}
+.grid7 button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.grid7 button:disabled{background:#fff;color:#b6c0d4;border-color:transparent}
+.calc{flex:1;overflow-y:auto;padding:4px 12px}
+.ci{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #eef3fb}
+.ci .n{flex:1;font-size:14px}.ci small{font-size:11px;color:#5b6b8c}
+.ci button{width:36px;height:36px;border-radius:9px;border:1px solid #c9d7ef;background:#fff;font-size:17px;color:#0f2557}
+.ci button.plus{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
+.ci .c{width:20px;text-align:center;font-weight:700}
+.cfoot{padding:9px 12px;border-top:1px solid #d6e2f5;background:#f8fbff;display:flex;align-items:center;gap:8px}
+.cfoot .big{font:800 22px 'Plus Jakarta Sans',sans-serif}
+.prices{flex:1;overflow-y:auto;padding:10px 14px;font-size:14px}
+.prices .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}.prices b{float:right}
+.etas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.etas button{min-height:48px;border-radius:10px;border:1px solid #93c5fd;background:#eff6ff;color:#102a63;font-weight:800;font-size:14px}
+.login{max-width:320px;margin:12vh auto 0;padding:20px;text-align:center}
+.login input{text-align:center;font-size:28px;letter-spacing:.4em;margin:14px 0 10px}
+.err{color:#b91c1c;font-size:13px;min-height:18px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+(function () {
+  'use strict';
+  // ---------------- data
+  var PHASES = [
+    { key: 'greet', label: 'Greeting', checks: ['First name', 'Best mobile number to text', 'Junk, cleanout or demo?'], groups: [
+      ['ANSWERING', ['Thanks for calling Kazzy & Ko Hauling, this is {me}. How can I help you today?', 'Kazzy & Ko Hauling, this is {me}. What can we haul away for you?']],
+      ['CALLING BACK', ['Hi, this is {me} with Kazzy & Ko Hauling, returning your call about junk removal. Is now a good time?', 'Hi [name], this is {me} with Kazzy & Ko Hauling. I saw your request on our website and wanted to get you a price and a time.']],
+      ['ON A JOB', ['Thanks for calling Kazzy & Ko, this is {me}. I’m on a job right now. Can I call you back within the hour at this number?']] ] },
+    { key: 'job', label: 'Job & Price', checks: ['What items, roughly how many', 'Where: curb, garage, basement, upstairs', 'Stairs or tight spots', 'Heavy: piano, hot tub, dirt, concrete', 'Address', 'Price given', 'Day and time picked'], groups: [
+      ['UNDERSTAND THE JOB', ['What are we taking away for you?', 'Where are the items right now: at the curb, in the garage, basement or upstairs?', 'Any stairs or tight spots we should know about?', 'If it’s easier, text photos to this number and I’ll give you a tighter price.']],
+      ['GIVING THE PRICE', ['We price by how much space your items take up in our trailer. That includes all the loading, hauling and disposal.', 'From what you described, that’s about [size], which is [price]. We confirm the final price on site before we start, so there are no surprises.']],
+      ['IF THEY HESITATE ON PRICE', ['That covers our crew, all the lifting and loading, and the disposal fees, and we donate or recycle what we can.', 'If it turns out to be less once we see it, you pay less. We always confirm before we load anything.']],
+      ['PICKING A TIME', ['I have [day] with an arrival window of [time], or [day] at [time]. Which works better for you?']] ] },
+    { key: 'wrap', label: 'Wrap-up', checks: ['Name spelled back', 'Phone and address read back', 'How they heard about us', 'Text options set', 'Hit Book job'], groups: [
+      ['CONFIRM', ['Let me read that back: [name], [address], [day] with an arrival window of [time]. Did I get that right?', 'Just so I know, how did you hear about us?']],
+      ['WHAT HAPPENS NEXT', ['You’ll get a confirmation text right after we hang up, and a reminder before we come out.', 'Is there anything else you’d like us to take while we’re there?']],
+      ['GOODBYE', ['Thanks for choosing Kazzy & Ko Hauling. We’ll see you [day]!', 'No problem at all. I’ll text you from this number so you have it whenever you’re ready.']] ] }
+  ];
+  var ITEMS = [['Couch / sofa',2,1],['Loveseat',1.4,1],['Sectional',3.5,2],['Recliner / armchair',1,1],['Mattress',1.4,1],['Box spring',1,1],['Bed frame',0.8,1],['Dresser',1.2,1],['Coffee table',0.5,0.67],['Nightstand',0.35,0.5],['Dining table',1,1],['Chair',0.3,0],['Desk',0.9,1],['Fridge / freezer',1.75,1],['Washer or dryer',0.85,1],['Stove',1,1],['Dishwasher',0.75,1],['Water heater',0.6,1],['TV',0.4,0],['Bookcase / TV stand',0.9,1],['Grill',0.8,1],['Lawn mower',0.6,1],['Bicycle',0.5,0],['Trash bag',0.25,0],['Box or tote',0.15,0]];
+  var HEARD = ['Google search','Google Maps or Google reviews','Facebook or Instagram','Nextdoor','Saw our truck or trailer','Friend, family or neighbor','Used us before','Realtor or property manager','Other'];
+  var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var ICON = {
+    call: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>',
+    text: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5A8 8 0 1 1 21 12z"/></svg>',
+    maps: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    truck: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+    receipt: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>',
+    book: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9 15l2 2 4-4"/></svg>',
+    done: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>',
+    tools: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.5h.01M12 18.5h3.5"/></svg>'
+  };
+
+  // ---------------- helpers
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(sel) { return document.querySelector(sel); }
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function fromYmd(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function fmt(m) { var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (mm ? ':' + String(mm).padStart(2, '0') : '') + ap; }
+  function clock(id) { var p = id.split(':').map(Number), h = p[0] % 12 || 12; return h + ':' + String(p[1]).padStart(2, '0'); }
+  function digits(s) { var d = String(s || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
+  function prettyPhone(s) { var d = digits(s); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s; }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function api(path, body) {
+    return fetch('/api/crew/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; if (r.status === 401 && d.error === 'login') { S.auth = false; render(); } return d; }); });
+  }
+  var toastTimer;
+  function toast(msg) { S.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(function () { S.toast = ''; render(); }, 4000); }
+
+  // ---------------- state
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var S = {
+    auth: null, tab: 'book', by: store('kk-by') || 'Ben', toast: '', overlay: null, phase: 'greet', tool: 'calc', checks: {},
+    day: today, month: new Date(today.getFullYear(), today.getMonth(), 1), slots: [], slotsMsg: 'Loading times…', minutes: 120, onsite: 'about 2 hours', slot: null,
+    f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
+    est: null, counts: {}, curb: false, sendText: true, estVisit: false, noTexts: false, booking: false,
+    jobs: [], jobsToday: '', jobDay: null, focus: null, omw: null, leads: [], loadedJobs: false, loadedLeads: false
+  };
+
+  // ---------------- price calculator (same tiers as the website)
+  function calc() {
+    var yd = 0, units = 0, n = 0;
+    ITEMS.forEach(function (it, i) { var k = S.counts[i] || 0; yd += it[1] * k; units += it[2] * k; n += k; });
+    yd = Math.round(yd * 100) / 100; var cb = S.curb, price = 0, tier = 'Add items';
+    if (!n) {}
+    else if (units <= 1 && yd <= 2) { price = cb ? 125 : 145; tier = cb ? 'Curbside, 1 item' : '1 bulky item'; }
+    else if (units <= 2 && yd <= 3.5) { price = cb ? 175 : 195; tier = cb ? 'Curbside, 2 items' : '2 bulky items'; }
+    else if (yd <= 3.5) { price = 250; tier = '1/4 trailer'; }
+    else if (yd <= 7) { price = 400; tier = '1/2 trailer'; }
+    else if (yd <= 10.5) { price = 550; tier = '3/4 trailer'; }
+    else if (yd <= 14) { price = 700; tier = 'Full trailer'; }
+    else { price = 700 + Math.ceil((yd - 14) / 3.5) * 175; tier = 'Multi-load, confirm on site'; }
+    var names = ITEMS.map(function (it, i) { return S.counts[i] ? S.counts[i] + ' ' + it[0].toLowerCase() : ''; }).filter(Boolean).join(', ');
+    return { yd: yd, n: n, price: price, tier: tier, names: names };
+  }
+  function estString() { return S.est ? '$' + S.est.price + ' · ' + S.est.tier : ''; }
+  function serviceParts() {
+    if (S.f.svc === 'Curbside pickup') return { service: 'Junk Removal', loc: 'Curbside or driveway' };
+    return { service: S.f.svc, loc: S.curb ? 'Curbside or driveway' : '' };
+  }
+
+  // ---------------- loading
+  function loadSlots() {
+    var sp = serviceParts(), q = '?date=' + ymd(S.day) + '&service=' + encodeURIComponent(sp.service) + '&estimate=' + encodeURIComponent(estString()) + '&loc=' + encodeURIComponent(sp.loc) + '&zip=' + encodeURIComponent(S.f.zip) + '&county=' + encodeURIComponent(S.f.county);
+    S.slotsMsg = 'Loading times…'; S.slots = []; render();
+    api('slots' + q).then(function (d) {
+      if (d._status !== 200) { S.slotsMsg = d.error || 'Couldn’t load times.'; render(); return; }
+      S.slots = d.slots; S.minutes = d.minutes; S.onsite = d.onsite;
+      if (S.slot && !d.slots.some(function (t) { return t.id === S.slot && t.ok; })) S.slot = null;
+      S.slotsMsg = d.slots.some(function (t) { return t.ok; }) ? '' : 'No open times this day.'; render();
+    });
+  }
+  function loadJobs() { api('jobs').then(function (d) { if (d._status === 200) { S.jobs = d.jobs; S.jobsToday = d.today; if (!S.jobDay) S.jobDay = d.today; S.loadedJobs = true; render(); } }); }
+  function loadLeads() { api('leads').then(function (d) { if (d._status === 200) { S.leads = d.leads; S.loadedLeads = true; render(); } }); }
+  function boot() {
+    api('me').then(function (d) { S.auth = d._status === 200; render(); if (S.auth) { loadSlots(); loadJobs(); loadLeads(); } });
+  }
+
+  // ---------------- address suggestions (Google, via /api/places)
+  var sugTimer, sugSession = Math.random().toString(36).slice(2), lastQ = '';
+  function onAddr(v) {
+    S.f.addr = v; S.verified = ''; clearTimeout(sugTimer);
+    var q = v.trim(); if (q.length < 3) { S.sug = []; renderSug(); return; }
+    sugTimer = setTimeout(function () {
+      if (q === lastQ) return; lastQ = q;
+      fetch('/api/places?q=' + encodeURIComponent(q) + '&s=' + sugSession).then(function (r) { return r.json(); }).then(function (d) {
+        if (S.f.addr.trim() !== q) return; S.sug = (d && d.suggestions) || []; renderSug();
+      }).catch(function () {});
+    }, 250);
+  }
+  function pickSug(i) {
+    var s = S.sug[i]; if (!s) return; S.sug = []; S.f.addr = s.main + (s.sub ? ', ' + s.sub : '');
+    fetch('/api/places?id=' + encodeURIComponent(s.id) + '&s=' + sugSession).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.address) S.f.addr = d.address;
+      S.f.zip = (d && d.zip) || ''; S.f.county = (d && d.county) || '';
+      S.verified = [S.f.zip && 'ZIP ' + S.f.zip, S.f.county].filter(Boolean).join(' · ') || 'Address picked';
+      render(); loadSlots();
+    }).catch(function () { render(); });
+    sugSession = Math.random().toString(36).slice(2); render();
+  }
+  function renderSug() {
+    var box = $('#sug'); if (!box) return;
+    if (!S.sug.length) { box.classList.add('hide'); box.innerHTML = ''; return; }
+    box.innerHTML = S.sug.map(function (s, i) { return '<button type="button" data-a="sug" data-i="' + i + '" role="option"><b>' + esc(s.main) + '</b><span>' + esc(s.sub) + '</span></button>'; }).join('') + '<div class="g">Powered by Google</div>';
+    box.classList.remove('hide');
+  }
+
+  // ---------------- views
+  function header(title) {
+    return '<header><div class="logo">K&amp;K</div><div class="ttl">' + title + '</div><div class="who">' +
+      ['Ben', 'Jordan'].map(function (n) { return '<button data-a="by" data-v="' + n + '" class="' + (S.by === n ? 'on' : '') + '">' + n + '</button>'; }).join('') +
+      '</div><button class="toolsbtn" data-a="tools" aria-label="Tools: price calculator and prices">' + ICON.tools + 'Tools</button></header>';
+  }
+  function bookView() {
+    var days = [0, 1, 2, 3, 4].map(function (n) { var d = addDays(today, n), on = +d === +S.day;
+      return '<button class="pill' + (on ? ' on' : '') + '" data-a="day" data-v="' + ymd(d) + '"><span>' + (n === 0 ? 'Today' : DOW[d.getDay()]) + '</span><b>' + d.getDate() + '</b></button>'; }).join('');
+    var inRow = [0, 1, 2, 3, 4].some(function (n) { return +addDays(today, n) === +S.day; });
+    var cols = Math.max(1, Math.ceil(S.slots.length / 2));
+    var slots = S.slotsMsg && !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg) + '</div>' :
+      '<div class="slots" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + S.slots.map(function (t) {
+        return '<button data-a="slot" data-v="' + t.id + '"' + (t.ok ? '' : ' disabled') + ' class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="' + esc(t.label) + '">' + clock(t.id) + '</button>'; }).join('') + '</div>' + (S.slotsMsg ? '<div class="empty" style="padding:6px">' + esc(S.slotsMsg) + '</div>' : '');
+    var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
+    var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };
+    return '<section class="card" style="padding:8px"><div class="days">' + days + '<button class="calbtn' + (inRow ? '' : ' on') + '" data-a="cal" aria-label="Pick another date">' + ICON.cal + '</button></div>' +
+      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival start · ' + esc(S.onsite.replace('about ', '')) + ' job</span></div>' + slots + '</section>' +
+      '<section class="card form">' +
+      '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
+      '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
+      '<div class="span2 rel"><label class="lb" for="f-addr">ADDRESS</label><input id="f-addr" data-f="addr" autocomplete="off" value="' + esc(S.f.addr) + '" placeholder="Start typing, pick from the list" role="combobox" aria-controls="sug"><div id="sug" class="sug hide" role="listbox"></div>' +
+      (S.verified ? '<div class="ok">✓ Verified · ' + esc(S.verified) + '</div>' : '') + '</div>' +
+      '<div><label class="lb" for="f-svc">SERVICE</label><select id="f-svc" data-f="svc">' + ['Junk Removal', 'Curbside pickup', 'Property Cleanout', 'Light Demolition'].map(function (o) { return '<option' + (S.f.svc === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
+      '<div><span class="lb">ESTIMATE</span><button class="estbtn" data-a="calc">' + esc(S.est ? '$' + S.est.price + ' · ' + S.est.tier : 'Tap to calculate') + '</button></div>' +
+      '<div class="span2"><label class="lb" for="f-items">ITEMS &amp; NOTES</label><input id="f-items" data-f="items" value="' + esc(S.f.items) + '" placeholder="Couch + loveseat, basement, side door…"></div>' +
+      '<div class="span2"><label class="lb" for="f-heard">HOW DID THEY HEAR ABOUT US?</label><select id="f-heard" data-f="heard"><option value="">Ask before you hang up</option>' + HEARD.map(function (o) { return '<option' + (S.f.heard === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
+      '</section><section class="tg">' + tg('sendText', 'Confirm text') + tg('estVisit', 'Estimate visit') + tg('noTexts', 'No texts') + '</section>' +
+      '<section class="phases">' + PHASES.map(function (p, i) { return '<button data-a="phase" data-v="' + p.key + '"><small>STEP ' + (i + 1) + '</small>' + p.label + '</button>'; }).join('') + '</section>';
+  }
+  function jobsView() {
+    if (!S.loadedJobs) return '<div class="card empty">Loading jobs…</div>';
+    var tmr = ymd(addDays(today, 1));
+    var opts = S.jobs.map(function (j) { var d = fromYmd(j.date); return '<option value="' + esc(j.id) + '">' + DOW[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + fmt(j.start) + ' · ' + esc(j.name) + '</option>'; }).join('');
+    var list = S.jobs.filter(function (j) { return j.date === S.jobDay; });
+    var d0 = fromYmd(S.jobDay || S.jobsToday);
+    var head = '<div style="display:flex;gap:5px;align-items:center">' + [['Today', S.jobsToday], ['Tomorrow', tmr]].map(function (x) {
+        return '<button class="pill' + (S.jobDay === x[1] ? ' on' : '') + '" data-a="jobday" data-v="' + x[1] + '" style="flex:none;border-radius:9999px;padding:0 12px;min-height:40px;font-size:13px;font-weight:700">' + x[0] + '</button>'; }).join('') +
+      '<select data-a="jump" aria-label="Jump to any booked job" style="flex:1;min-width:0;font-size:14px"><option value="">All ' + S.jobs.length + ' upcoming jobs…</option>' + opts + '</select></div>';
+    if (S.jobDay !== S.jobsToday && S.jobDay !== tmr) head += '<div style="font-size:12px;font-weight:700">' + DOW[d0.getDay()] + ', ' + MON[d0.getMonth()].slice(0, 3) + ' ' + d0.getDate() + '</div>';
+    if (!list.length) return head + '<div class="card empty">No jobs booked this day.</div>';
+    return head + list.map(function (j) {
+      var tel = j.phone ? 'tel:+1' + j.phone : null, sms = j.phone ? 'sms:+1' + j.phone : null;
+      var maps = j.address ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(j.address) : null;
+      var a = function (href, icon, label, extra) { return href ? '<a class="ib' + (extra || '') + '" href="' + esc(href) + '"' + (href.indexOf('http') === 0 ? ' target="_blank" rel="noopener"' : '') + '>' + icon + label + '</a>' : '<button class="ib mute" disabled>' + icon + label + '</button>'; };
+      return '<div class="card job' + (S.focus === j.id ? ' focus' : '') + '"><div class="jr"><span class="jt">' + fmt(j.start) + '</span><span class="jn">' + esc(j.name) + '</span><span class="jp">' + esc(j.price || '') + '</span></div>' +
+        '<div class="js">' + esc([j.address, j.what].filter(Boolean).join(' · ') || j.title) + '</div><div class="acts">' +
+        a(tel, ICON.call, 'Call') + a(sms, ICON.text, 'Text') + a(maps, ICON.maps, 'Maps') +
+        (j.phone && !j.noTexts ? '<button class="ib p" data-a="omw" data-v="' + esc(j.id) + '">' + ICON.truck + (j.omwSent ? 'Sent ✓' : 'On way') + '</button>' : '<button class="ib mute" disabled>' + ICON.truck + 'No text</button>') +
+        '<button class="ib" data-a="receipt" data-v="' + esc(j.id) + '">' + ICON.receipt + 'Receipt</button></div></div>';
+    }).join('');
+  }
+  function leadsView() {
+    var intro = '<div style="font-size:12px;color:#5b6b8c">Website leads who asked for a call and aren’t booked yet. Oldest first. Booked leads drop off on their own.</div>';
+    if (!S.loadedLeads) return intro + '<div class="card empty">Loading…</div>';
+    if (!S.leads.length) return intro + '<div class="card empty">All caught up. No one is waiting on a call.</div>';
+    return intro + S.leads.map(function (l) {
+      var hrs = Math.max(0, Math.round((Date.now() - Date.parse(l.created)) / 3600000)), old = hrs >= 24;
+      return '<div class="card job"><div class="jr"><span class="jn">' + esc(l.name) + '</span><span class="age' + (old ? ' old' : '') + '">' + (old ? Math.floor(hrs / 24) + 'd' : hrs + 'h') + ' waiting</span></div>' +
+        '<div class="js">' + esc([l.service, l.what, l.source || l.heard].filter(Boolean).join(' · ')) + '</div><div class="acts">' +
+        '<a class="ib" href="tel:+1' + esc(l.phone) + '">' + ICON.call + 'Call</a><a class="ib" href="sms:+1' + esc(l.phone) + '">' + ICON.text + 'Text</a>' +
+        '<button class="ib p" data-a="leadbook" data-v="' + esc(l.id) + '">' + ICON.book + 'Book</button><button class="ib mute" data-a="leaddone" data-v="' + esc(l.id) + '">' + ICON.done + 'Done</button></div></div>';
+    }).join('');
+  }
+  function bookBar() {
+    var when = S.slot ? DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate() + ', ' + (S.slots.filter(function (t) { return t.id === S.slot; })[0] || {}).label : 'Pick a time above';
+    return '<div class="bar"><div class="in"><div class="txt"><b>' + esc(when) + '</b><span>' + esc(S.est ? '$' + S.est.price + ' · ' + S.est.tier : 'No estimate yet') + '</span></div>' +
+      '<button class="btn2" data-a="clear">Clear</button><button class="btnp" data-a="book"' + (S.slot && !S.booking ? '' : ' disabled') + '>' + (S.booking ? 'Booking…' : S.slot ? 'Book job' : 'Pick a time') + '</button></div></div>';
+  }
+  function navView() {
+    var n = S.jobs.filter(function (j) { return j.date === S.jobsToday; }).length, w = S.leads.length;
+    return '<nav>' + [['book', 'Book', ''], ['jobs', 'Jobs', S.loadedJobs ? n + ' today' : ''], ['leads', 'Callbacks', w ? w + ' waiting' : '']].map(function (t) {
+      return '<button data-a="tab" data-v="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><small class="' + (t[0] === 'leads' && w ? 'red' : '') + '">' + t[2] + '</small></button>'; }).join('') + '</nav>';
+  }
+  function overlayView() {
+    if (S.overlay === 'phase') {
+      var P = PHASES.filter(function (p) { return p.key === S.phase; })[0];
+      return '<div class="ov" data-a="close"><div class="sheet" data-stop><div class="sh">' + PHASES.map(function (p) { return '<button class="pill' + (p.key === S.phase ? ' on' : '') + '" data-a="phase" data-v="' + p.key + '">' + p.label + '</button>'; }).join('') +
+        '<span class="sp"></span><button class="x" data-a="close" aria-label="Close">×</button></div><div class="chk"><div class="h">GET THIS BEFORE MOVING ON</div><div class="g2">' +
+        P.checks.map(function (c, i) { var k = P.key + i, d = !!S.checks[k]; return '<label><input type="checkbox" data-a="check" data-v="' + k + '"' + (d ? ' checked' : '') + '><span class="' + (d ? 'done' : '') + '">' + esc(c) + '</span></label>'; }).join('') +
+        '</div></div><div class="lines">' + P.groups.map(function (g) { return '<div><div class="gt">' + g[0] + '</div>' + g[1].map(function (l) { return '<div class="q">“' + esc(l.split('{me}').join(S.by)) + '”</div>'; }).join('') + '</div>'; }).join('') + '</div></div></div>';
+    }
+    if (S.overlay === 'cal') {
+      var m = S.month, first = new Date(m.getFullYear(), m.getMonth(), 1), dim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
+      for (var i = 0; i < first.getDay(); i++) cells += '<span></span>';
+      for (var dn = 1; dn <= dim; dn++) { var d = new Date(m.getFullYear(), m.getMonth(), dn), past = d < today; cells += '<button data-a="pickday" data-v="' + ymd(d) + '"' + (past ? ' disabled' : '') + ' class="' + (+d === +S.day ? 'on' : '') + '">' + dn + '</button>'; }
+      return '<div class="ov c" data-a="close"><div class="sheet" data-stop><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="x" data-a="month" data-v="-1" aria-label="Previous month">‹</button><b style="font:800 16px \'Plus Jakarta Sans\',sans-serif">' + MON[m.getMonth()] + ' ' + m.getFullYear() + '</b><button class="x" data-a="month" data-v="1" aria-label="Next month">›</button></div>' +
+        '<div class="grid7">' + DOW.map(function (x) { return '<div class="h">' + x.slice(0, 2) + '</div>'; }).join('') + cells + '</div><button class="btn2" data-a="close" style="width:100%;margin-top:8px">Close</button></div></div>';
+    }
+    if (S.overlay === 'tools') {
+      var c = calc(), body;
+      if (S.tool === 'calc') body = '<div class="calc"><label style="display:flex;gap:8px;align-items:center;font-size:14px;padding:6px 0"><input type="checkbox" data-a="curb"' + (S.curb ? ' checked' : '') + ' style="width:16px;height:16px;min-height:0;accent-color:#1d4ed8">Items already at the curb or driveway</label>' +
+        ITEMS.map(function (it, i) { return '<div class="ci"><div class="n">' + it[0] + ' <small>' + it[1] + ' yd</small></div><button data-a="minus" data-v="' + i + '" aria-label="Remove one">−</button><div class="c">' + (S.counts[i] || 0) + '</div><button class="plus" data-a="plus" data-v="' + i + '" aria-label="Add one">+</button></div>'; }).join('') +
+        '</div><div class="cfoot"><div style="flex:1"><div class="big">' + (c.price ? '$' + c.price : '$0') + '</div><div style="font-size:12px;color:#5b6b8c">' + esc(c.tier) + ' · ' + c.yd + ' yd</div></div><button class="btn2" data-a="calcclear">Clear</button><button class="btnp" data-a="useest" style="padding:0 14px">Use estimate</button></div>';
+      else body = '<div class="prices"><div class="g2"><div>1 bulky item <b>$145</b></div><div>2 bulky items <b>$195</b></div><div>Curbside, 1 item <b>$125</b></div><div>Curbside, 2 items <b>$175</b></div><div>1/4 trailer · 3.5 yd <b>$250</b></div><div>1/2 trailer · 7 yd <b>$400</b></div><div>3/4 trailer · 10.5 yd <b>$550</b></div><div>Full trailer · 14 yd <b>$700</b></div></div><div style="font-size:12px;color:#5b6b8c;margin-top:10px;line-height:1.45">Garage items get regular pricing, not curbside. Dirt, rocks and heavy debris are priced by weight. No concrete slab breaking, no roof tear-offs.</div></div>';
+      return '<div class="ov" data-a="close"><div class="sheet" data-stop style="height:86vh"><div class="sh">' + [['calc', 'Calculator'], ['prices', 'Prices']].map(function (t) { return '<button class="pill' + (S.tool === t[0] ? ' on' : '') + '" data-a="tool" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+        '<span class="sp"></span><button class="x" data-a="close" aria-label="Close">×</button></div>' + body + '</div></div>';
+    }
+    if (S.overlay === 'omw' && S.omw) {
+      return '<div class="ov c" data-a="close"><div class="sheet" data-stop><div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:15px">Text ' + esc(S.omw.first || S.omw.name) + ': on the way</b><button class="x" data-a="close" aria-label="Cancel">×</button></div>' +
+        '<div style="font-size:12px;color:#5b6b8c;margin-bottom:8px">How far out are you?</div><div class="etas">' + ['Now', '15 min', '30 min', '45 min'].map(function (e) { return '<button data-a="sendomw" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
+        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about [time]. See you soon!”</div></div></div>';
+    }
+    return '';
+  }
+  function loginView() {
+    return '<div class="login card"><div class="logo" style="width:48px;height:48px;font-size:16px;margin:0 auto">K&amp;K</div><h1 style="font:800 20px \'Plus Jakarta Sans\',sans-serif;margin:12px 0 0">Crew app</h1>' +
+      '<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" aria-label="PIN" placeholder="PIN">' +
+      '<div class="err" id="perr"></div><button class="btnp" data-a="login" style="width:100%">Log in</button><div style="font-size:12px;color:#5b6b8c;margin-top:10px">You only need to do this once on this phone.</div></div>';
+  }
+
+  var focusId = null, caret = null;
+  function render() {
+    var app = $('#app');
+    if (S.auth === null) { app.innerHTML = ''; return; }
+    var ae = document.activeElement; focusId = ae && ae.id && ae.tagName === 'INPUT' ? ae.id : null; caret = focusId ? ae.selectionStart : null;
+    if (!S.auth) { app.innerHTML = loginView(); var p = $('#pin'); if (p) p.focus(); return; }
+    var title = S.tab === 'book' ? 'Phone Booking' : S.tab === 'jobs' ? 'Jobs' : 'Callbacks';
+    app.innerHTML = header(title) + '<main><div class="wrap">' + (S.tab === 'book' ? bookView() : S.tab === 'jobs' ? jobsView() : leadsView()) + '</div></main>' +
+      (S.tab === 'book' ? bookBar() : '') + navView() + overlayView() + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
+    renderSug();
+  }
+
+  // ---------------- events
+  function reset() {
+    S.f = { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }; S.verified = ''; S.sug = [];
+    S.est = null; S.counts = {}; S.curb = false; S.sendText = true; S.estVisit = false; S.noTexts = false; S.slot = null; S.checks = {}; S.day = today;
+  }
+  function book() {
+    if (!S.slot || S.booking) return;
+    if (S.f.name.trim().length < 2 || digits(S.f.phone).length !== 10 || S.f.addr.trim().length < 5) { toast('Fill in the name, a 10-digit phone number and the address.'); return; }
+    var sp = serviceParts(); S.booking = true; render();
+    api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
+      estimate: estString(), items: [S.f.items, S.est && S.est.names].filter(Boolean).join(' · '), heard: S.f.heard, by: S.by, date: ymd(S.day), slot: S.slot,
+      sendText: S.sendText, estVisit: S.estVisit, noTexts: S.noTexts }).then(function (d) {
+      S.booking = false;
+      if (d._status === 200) { var who = S.f.name.trim().split(/\s+/)[0]; reset(); toast('Booked ' + who + ': ' + d.when + (d.texted ? '. Confirmation text sent.' : '.')); loadSlots(); loadJobs(); loadLeads(); }
+      else { toast(d.error || 'Booking failed. Try again.'); if (d.taken) loadSlots(); else render(); }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]'); if (!t) return;
+    var a = t.getAttribute('data-a'), v = t.getAttribute('data-v');
+    if (a === 'close' && e.target.closest('[data-stop]') && !e.target.closest('.x') && !e.target.closest('.btn2')) return;
+    switch (a) {
+      case 'login':
+        var pin = ($('#pin') || {}).value || '';
+        api('login', { pin: pin }).then(function (d) { if (d._status === 200) { S.auth = true; render(); loadSlots(); loadJobs(); loadLeads(); } else { var er = $('#perr'); if (er) er.textContent = d.error || 'Wrong PIN.'; } });
+        return;
+      case 'by': S.by = v; store('kk-by', v); break;
+      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); break;
+      case 'tools': S.overlay = 'tools'; break;
+      case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
+      case 'tool': S.tool = v; break;
+      case 'close': S.overlay = null; break;
+      case 'phase': S.overlay = 'phase'; S.phase = v; break;
+      case 'cal': S.overlay = 'cal'; S.month = new Date(S.day.getFullYear(), S.day.getMonth(), 1); break;
+      case 'month': S.month = new Date(S.month.getFullYear(), S.month.getMonth() + Number(v), 1); break;
+      case 'day': case 'pickday': S.day = fromYmd(v); S.slot = null; S.overlay = null; render(); loadSlots(); return;
+      case 'slot': S.slot = v; break;
+      case 'sug': pickSug(Number(t.getAttribute('data-i'))); return;
+      case 'plus': S.counts[v] = (S.counts[v] || 0) + 1; break;
+      case 'minus': S.counts[v] = Math.max(0, (S.counts[v] || 0) - 1); break;
+      case 'calcclear': S.counts = {}; break;
+      case 'useest': var c = calc(); S.est = c.price ? c : null; S.overlay = null; render(); loadSlots(); return;
+      case 'clear': reset(); render(); loadSlots(); return;
+      case 'book': book(); return;
+      case 'jobday': S.jobDay = v; S.focus = null; break;
+      case 'omw': S.omw = S.jobs.filter(function (j) { return j.id === v; })[0]; S.overlay = 'omw'; break;
+      case 'sendomw':
+        var job = S.omw; S.overlay = null; render();
+        api('omw', { id: job.id, eta: v, by: S.by }).then(function (d) { if (d._status === 200) { job.omwSent = true; toast('Sent to ' + (job.first || job.name) + ': on the way, ' + (v === 'Now' ? 'a few minutes' : 'about ' + v) + '.'); } else toast(d.error || 'Text failed.'); });
+        return;
+      case 'receipt':
+        var j = S.jobs.filter(function (x) { return x.id === v; })[0];
+        var msg = 'receipt ' + j.name + ', ' + (j.phone ? prettyPhone(j.phone) + ', ' : '') + (j.address ? j.address + ', ' : '') + (j.what || j.title) + ', ' + (j.price || '$[amount]') + ', [cash/check]';
+        (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast('Copied. Paste it into Claude and fill in the amount and payment.'); }, function () { window.prompt('Copy this and paste it into Claude:', msg); });
+        return;
+      case 'leadbook':
+        var l = S.leads.filter(function (x) { return x.id === v; })[0];
+        reset(); S.f.name = l.name; S.f.phone = prettyPhone(l.phone); S.f.heard = HEARD.indexOf(l.heard) >= 0 ? l.heard : ''; S.f.items = l.what || '';
+        if (l.service && ['Junk Removal', 'Property Cleanout', 'Light Demolition'].indexOf(l.service) >= 0) S.f.svc = l.service;
+        S.tab = 'book'; render(); loadSlots(); return;
+      case 'leaddone': S.leads = S.leads.filter(function (x) { return x.id !== v; }); api('lead-done', { id: v }); break;
+      default: return;
+    }
+    render();
+  });
+  document.addEventListener('input', function (e) {
+    var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
+    if (f === 'addr') { onAddr(e.target.value); return; }
+    S.f[f] = e.target.value;
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, a = t.getAttribute('data-a'), f = t.getAttribute('data-f');
+    if (f === 'svc') { S.f.svc = t.value; S.slot = null; loadSlots(); return; }
+    if (f === 'heard') { S.f.heard = t.value; return; }
+    if (f === 'zip') return;
+    if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; render(); }
+    else if (a === 'check') { S.checks[t.getAttribute('data-v')] = t.checked; render(); }
+    else if (a === 'curb') { S.curb = t.checked; render(); }
+    else if (a === 'jump') { var j = S.jobs.filter(function (x) { return x.id === t.value; })[0]; if (j) { S.jobDay = j.date; S.focus = j.id; render(); } }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pin') { var b = document.querySelector('[data-a="login"]'); if (b) b.click(); } if (e.key === 'Escape' && S.overlay) { S.overlay = null; render(); } });
+  document.addEventListener('focusout', function (e) { if (e.target.id === 'f-addr') setTimeout(function () { S.sug = []; renderSug(); }, 150); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); } });
+  boot();
+})();
+</script>
+</body>
+</html>

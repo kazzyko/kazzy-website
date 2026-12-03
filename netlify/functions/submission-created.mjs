@@ -78,6 +78,19 @@ export const handler = async (event) => {
   const to = phoneE164(data.phone);
   if (!to) return { statusCode: 200, body: "no valid phone" };
 
+  // "Call me to schedule" leads go on the crew app's Callbacks list (owner request, Dec 3, 2026)
+  if (!String(data.booking_status || "").startsWith("Booked online:")) {
+    try {
+      await getStore("crew-leads").setJSON(`${Date.now()}_${to.slice(2)}`, {
+        name: String(data.full_name || "").slice(0, 80), phone: to.slice(2),
+        service: String(data.service_type || "").slice(0, 60),
+        what: String(data.load_size || data.estimated_price || data.job_description || "").replace(/\s+/g, " ").slice(0, 80),
+        source: String(data.lead_source || "").slice(0, 80), heard: String(data.heard_about || "").slice(0, 60),
+        created: new Date().toISOString(),
+      });
+    } catch (e) { console.log("Callback list save failed:", e.message); }
+  }
+
   // Lambda-style functions can't use "strong" reads, so use the default store mode here.
   // text-queue (a newer-style function) reads with strong consistency, so new texts show up right away.
   const store = getStore("customer-texts");
