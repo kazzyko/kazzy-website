@@ -353,6 +353,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     if (S.overlay === 'omw' && S.omw) {
       return '<div class="ov c" data-a="close"><div class="sheet" data-stop><div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:15px">Text ' + esc(S.omw.first || S.omw.name) + ': on the way</b><button class="x" data-a="close" aria-label="Cancel">×</button></div>' +
         '<div style="font-size:12px;color:#5b6b8c;margin-bottom:8px">How far out are you?</div><div class="etas">' + ['Now', '15 min', '30 min', '45 min'].map(function (e) { return '<button data-a="sendomw" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:6px"><input id="omw-min" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom, e.g. 28" aria-label="Custom minutes" style="flex:1;min-width:0"><span style="align-self:center;font-size:13px;color:#5b6b8c">min</span><button class="btnp" data-a="sendomwc" style="padding:0 14px">Send</button></div>' +
         '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about [time]. See you soon!”</div></div></div>';
     }
     return '';
@@ -422,6 +423,11 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
       case 'book': book(); return;
       case 'jobday': S.jobDay = v; S.focus = null; break;
       case 'omw': S.omw = S.jobs.filter(function (j) { return j.id === v; })[0]; S.overlay = 'omw'; break;
+      case 'sendomwc':
+        var mins = parseInt((($('#omw-min') || {}).value || '').trim(), 10);
+        if (!(mins >= 1 && mins <= 180)) { toast('Type the minutes, 1 to 180.'); return; }
+        v = mins + ' min';
+        // falls through to send
       case 'sendomw':
         var job = S.omw; S.overlay = null; render();
         api('omw', { id: job.id, eta: v, by: S.by }).then(function (d) { if (d._status === 200) { job.omwSent = true; toast('Sent to ' + (job.first || job.name) + ': on the way, ' + (v === 'Now' ? 'a few minutes' : 'about ' + v) + '.'); } else toast(d.error || 'Text failed.'); });
@@ -456,7 +462,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     else if (a === 'curb') { S.curb = t.checked; render(); }
     else if (a === 'jump') { var j = S.jobs.filter(function (x) { return x.id === t.value; })[0]; if (j) { S.jobDay = j.date; S.focus = j.id; render(); } }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pin') { var b = document.querySelector('[data-a="login"]'); if (b) b.click(); } if (e.key === 'Escape' && S.overlay) { S.overlay = null; render(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'omw-min') { var c = document.querySelector('[data-a="sendomwc"]'); if (c) c.click(); } if (e.key === 'Enter' && e.target.id === 'pin') { var b = document.querySelector('[data-a="login"]'); if (b) b.click(); } if (e.key === 'Escape' && S.overlay) { S.overlay = null; render(); } });
   var slotAddr = '';
   document.addEventListener('focusout', function (e) {
     if (e.target.id !== 'f-addr') return;

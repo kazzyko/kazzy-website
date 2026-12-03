@@ -213,7 +213,9 @@ export default async (req) => {
       const ev = await r.json(), phone = phoneOf(ev);
       if (!phone) return json({ error: "That job has no customer phone number." }, 400);
       const first = firstNameOf(ev), hi = first ? `Hi ${first}, this is ${by} with Kazzy & Ko Hauling.` : `Hi, this is ${by} with Kazzy & Ko Hauling.`;
-      const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in about ${eta.replace(/min$/i, "minutes")}`;
+      const mins = parseInt(eta, 10);
+      if (!/^now$/i.test(eta) && !(mins >= 1 && mins <= 180)) return json({ error: "Pick a time, 1 to 180 minutes." }, 400);
+      const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in about ${mins} minute${mins === 1 ? "" : "s"}`;
       await queueText(phone.e164, `${hi} Our crew is on the way and should arrive ${arrive}. See you soon!`, `On my way: ${first || "customer"}`);
       await getStore({ name: "crew-omw", consistency: "strong" }).setJSON(ev.id, { at: new Date().toISOString(), eta });
       return json({ ok: true });
