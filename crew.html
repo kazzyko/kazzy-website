@@ -45,6 +45,9 @@ main{flex:1;overflow-y:auto;min-height:0}
 .slots button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 .slots button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .slots button:disabled{background:#f4f8ff;color:#9aa6bd;border:1px dashed #d6e2f5;cursor:default}
+.slots button.est{background:#fff3e0;border:1px solid #fb923c;color:#c2410c}
+.slots button.est small{color:#c2410c}
+.ekey{display:inline-block;width:10px;height:10px;border-radius:3px;background:#fff3e0;border:1.5px solid #fb923c;vertical-align:-1px;margin-right:3px}
 .slots button s{text-decoration-thickness:1.5px}
 .slots small{display:block;font-size:9.5px;font-weight:600;color:#7c8aa5;margin-top:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .form{padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -210,7 +213,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 
   // ---------------- loading
   function loadSlots() {
-    var sp = serviceParts(), q = '?date=' + ymd(S.day) + '&service=' + encodeURIComponent(sp.service) + '&estimate=' + encodeURIComponent(estString()) + '&loc=' + encodeURIComponent(sp.loc) + '&zip=' + encodeURIComponent(S.f.zip) + '&county=' + encodeURIComponent(S.f.county) + '&addr=' + encodeURIComponent(S.f.addr);
+    var sp = serviceParts(), q = '?date=' + ymd(S.day) + '&service=' + encodeURIComponent(sp.service) + '&estimate=' + encodeURIComponent(estString()) + '&loc=' + encodeURIComponent(sp.loc) + '&zip=' + encodeURIComponent(S.f.zip) + '&county=' + encodeURIComponent(S.f.county) + '&addr=' + encodeURIComponent(S.f.addr) + (S.estVisit ? '&ev=1' : '');
     S.slotsMsg = 'Loading times…'; S.slots = []; render();
     api('slots' + q).then(function (d) {
       if (d._status !== 200) { S.slotsMsg = d.error || 'Couldn’t load times.'; render(); return; }
@@ -270,13 +273,13 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     var short = function (t) { return esc(t.label.replace(/\s?[AP]M/g, '')); };
     var slots = !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No times this day.') + '</div>' :
       '<div class="slots" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + S.slots.map(function (t) {
-        if (!t.ok) return '<button disabled aria-label="' + esc(t.label + ' taken' + (t.who ? ', ' + t.who : '')) + '"><s>' + short(t) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
+        if (!t.ok) return '<button disabled' + (t.est ? ' class="est"' : '') + ' aria-label="' + esc(t.label + ' taken' + (t.who ? ', ' + t.who : '') + (t.est ? ', estimate' : '')) + '"><s>' + short(t) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
         return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + short(t) + '</button>'; }).join('') + '</div>' +
       '';
     var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
     var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };
     return '<section class="card" style="padding:8px"><div class="days">' + days + '<button class="calbtn' + (inRow ? '' : ' on') + '" data-a="cal" aria-label="Pick another date">' + ICON.cal + '</button></div>' +
-      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival windows · ' + esc(S.onsite.replace('about ', '')) + ' job' + (S.slots.length && !nOpen ? ' · <b style="color:#b91c1c">none open</b>' : S.slots.length - nOpen ? ' · ' + (S.slots.length - nOpen) + ' taken' : '') + '</span></div>' + slots + '</section>' +
+      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival windows · ' + esc(S.onsite.replace('about ', '')) + ' job' + (S.slots.length && !nOpen ? ' · <b style="color:#b91c1c">none open</b>' : S.slots.length - nOpen ? ' · ' + (S.slots.length - nOpen) + ' taken' : '') + (S.slots.some(function (t) { return t.est; }) ? ' · <i class="ekey"></i>= estimate' : '') + '</span></div>' + slots + '</section>' +
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
@@ -464,7 +467,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     if (f === 'svc') { S.f.svc = t.value; S.slot = null; loadSlots(); return; }
     if (f === 'heard') { S.f.heard = t.value; return; }
     if (f === 'zip') return;
-    if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; render(); }
+    if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; if (k === 'estVisit') { S.slot = null; render(); loadSlots(); } else render(); }
     else if (a === 'check') { S.checks[t.getAttribute('data-v')] = t.checked; render(); }
     else if (a === 'curb') { S.curb = t.checked; render(); }
     else if (a === 'jump') { var j = S.jobs.filter(function (x) { return x.id === t.value; })[0]; if (j) { S.jobDay = j.date; S.focus = j.id; render(); } }

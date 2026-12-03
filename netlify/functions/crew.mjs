@@ -123,13 +123,14 @@ function jobOf(ev) {
 function whoHas(date, slot, minutes, county, blocks) {
   const start = Date.parse(at(date, slot)), end = start + minutes * 60000;
   const hit = blocks.filter((b) => {
-    const buf = b.allDay || (county && b.county && county === b.county) ? 0 : 30 * 60000;
+    const buf = b.allDay || b.estimate || (county && b.county && county === b.county) ? 0 : 30 * 60000;
     return b.start < end + buf && b.end + buf > start;
   }).sort((a, b) => (a.allDay - b.allDay) || (Math.abs(a.start - start) - Math.abs(b.start - start)))[0];
-  if (!hit) return start <= Date.now() ? "Past" : "";
+  if (!hit) return { who: start <= Date.now() ? "Past" : "" };
   const ev = hit.ev || {};
-  if (hit.allDay || (!phoneOf(ev) && !ev.location)) return "Busy";
-  return clean(firstNameOf(ev) || fullNameOf(ev).split(/\s+/)[0], 12) || "Booked";
+  if (hit.allDay || (!phoneOf(ev) && !ev.location)) return { who: "Busy" };
+  const first = firstNameOf(ev) || String(ev.summary || "").trim().split(/\s+/)[0] || "";
+  return { who: clean(/^(junk|light|property|estate|curbside|demo|cleanout|estimate)/i.test(first) ? fullNameOf(ev).split(/\s+/)[0] : first, 12) || "Booked", est: !!hit.estimate };
 }
 
 // ---------- handler
@@ -157,12 +158,12 @@ export default async (req) => {
     if (route === "slots" && req.method === "GET") {
       const date = url.searchParams.get("date") || "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayChicago()) return json({ error: "Pick today or a later date." }, 400);
-      const minutes = jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
+      const minutes = url.searchParams.get("ev") === "1" ? 30 : jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
       const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(`${url.searchParams.get("county") || ""} ${url.searchParams.get("addr") || ""}`);
       const blocks = await dayBlocks(await token(acct), date);
       const slots = startTimes(date, minutes, county, blocks).map((t) => {
         const ok = t.available || t.soon;
-        return ok ? { id: t.id, label: t.label, ok } : { id: t.id, label: t.label, ok, who: whoHas(date, t.id, minutes, county, blocks) };
+        return ok ? { id: t.id, label: t.label, ok } : { id: t.id, label: t.label, ok, ...whoHas(date, t.id, minutes, county, blocks) };
       });
       return json({ date, day: dayLabel(date), minutes, onsite: onsiteText(minutes), slots });
     }
@@ -176,7 +177,7 @@ export default async (req) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayChicago()) return json({ error: "Pick today or a later date." }, 400);
       if (!/^\d{2}:\d{2}$/.test(slot)) return json({ error: "Pick a time." }, 400);
       const county = countyOfZip(zip) || countyOfText(`${b.county || ""} ${address}`);
-      const minutes = jobMinutes(service, b.estimate, b.location);
+      const minutes = b.estVisit ? 30 : jobMinutes(service, b.estimate, b.location); // estimate visits take 30 minutes
       const tok = await token(acct);
       const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
       if (!open || !(open.available || open.soon)) return json({ error: "That time was just taken. Pick another time.", taken: true }, 409);

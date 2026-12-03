@@ -189,6 +189,7 @@ export function windowText(startMin, endMin) {
 }
 const lengthText = (m) => (m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : m % 60 ? `${m / 60} hours` : `${m / 60} hours`);
 
+export const ESTIMATE_TITLE = /\bestim|\bsite visit\b/i;
 export async function dayBlocks(tok, date) {
   const cal = process.env.GOOGLE_CALENDAR_ID;
   const next = new Date(`${date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
@@ -201,13 +202,16 @@ export async function dayBlocks(tok, date) {
   const withEv = (b, ev) => Object.defineProperty(b, "ev", { value: ev, enumerable: false });
   return items.filter((ev) => ev.status !== "cancelled" && ev.transparency !== "transparent").map((ev) => {
     if (!ev.start?.dateTime) return withEv({ start: Date.parse(at(ev.start.date, "00:00")), end: Date.parse(at(ev.end.date, "00:00")), allDay: true, county: null }, ev);
-    return withEv({ start: Date.parse(ev.start.dateTime), end: Date.parse(ev.end.dateTime), allDay: false,
+    // Estimates (title says "estimate", even misspelled like "estimste", or "site visit") only block their first
+    // 30 minutes, with no travel gap around them (owner decision, Dec 3, 2026)
+    const start = Date.parse(ev.start.dateTime), estimate = ESTIMATE_TITLE.test(ev.summary || "");
+    return withEv({ start, end: estimate ? Math.min(Date.parse(ev.end.dateTime), start + 30 * 60000) : Date.parse(ev.end.dateTime), allDay: false, estimate,
       county: countyOfText(`${ev.location || ""}\n${ev.description || ""}\n${ev.summary || ""}`) }, ev);
   });
 }
 export function fits(start, end, county, blocks) {
   for (const b of blocks) {
-    const buf = !b.allDay && county && b.county && county === b.county ? 0 : b.allDay ? 0 : BUFFER_MIN * 60000;
+    const buf = b.allDay || b.estimate || (county && b.county && county === b.county) ? 0 : BUFFER_MIN * 60000;
     if (b.start < end + buf && b.end + buf > start) return false;
   }
   return true;
