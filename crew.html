@@ -41,7 +41,7 @@ main{flex:1;overflow-y:auto;min-height:0}
 .calbtn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 .meta{display:flex;justify-content:space-between;margin:6px 0 4px;font-size:11px}.meta span{color:#5b6b8c}
 .slots{display:grid;gap:4px}
-.slots button{min-width:0;border-radius:8px;padding:0;min-height:38px;font-size:12px;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#0f2557}
+.slots button{min-width:0;border-radius:8px;padding:0 2px;min-height:36px;font-size:12px;white-space:nowrap;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#0f2557}
 .slots button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 .slots button:disabled{background:#f4f8ff;color:#b6c0d4;border:1px dashed #d6e2f5;text-decoration:line-through}
 .form{padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -207,7 +207,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 
   // ---------------- loading
   function loadSlots() {
-    var sp = serviceParts(), q = '?date=' + ymd(S.day) + '&service=' + encodeURIComponent(sp.service) + '&estimate=' + encodeURIComponent(estString()) + '&loc=' + encodeURIComponent(sp.loc) + '&zip=' + encodeURIComponent(S.f.zip) + '&county=' + encodeURIComponent(S.f.county);
+    var sp = serviceParts(), q = '?date=' + ymd(S.day) + '&service=' + encodeURIComponent(sp.service) + '&estimate=' + encodeURIComponent(estString()) + '&loc=' + encodeURIComponent(sp.loc) + '&zip=' + encodeURIComponent(S.f.zip) + '&county=' + encodeURIComponent(S.f.county) + '&addr=' + encodeURIComponent(S.f.addr);
     S.slotsMsg = 'Loading times…'; S.slots = []; render();
     api('slots' + q).then(function (d) {
       if (d._status !== 200) { S.slotsMsg = d.error || 'Couldn’t load times.'; render(); return; }
@@ -261,14 +261,15 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     var days = [0, 1, 2, 3, 4].map(function (n) { var d = addDays(today, n), on = +d === +S.day;
       return '<button class="pill' + (on ? ' on' : '') + '" data-a="day" data-v="' + ymd(d) + '"><span>' + (n === 0 ? 'Today' : DOW[d.getDay()]) + '</span><b>' + d.getDate() + '</b></button>'; }).join('');
     var inRow = [0, 1, 2, 3, 4].some(function (n) { return +addDays(today, n) === +S.day; });
-    var cols = Math.max(1, Math.ceil(S.slots.length / 2));
-    var slots = S.slotsMsg && !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg) + '</div>' :
-      '<div class="slots" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + S.slots.map(function (t) {
-        return '<button data-a="slot" data-v="' + t.id + '"' + (t.ok ? '' : ' disabled') + ' class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="' + esc(t.label) + '">' + clock(t.id) + '</button>'; }).join('') + '</div>' + (S.slotsMsg ? '<div class="empty" style="padding:6px">' + esc(S.slotsMsg) + '</div>' : '');
+    // Arrival windows, same as the website (taken windows hidden). All windows fall between 8 AM and 6 PM, so AM/PM is left off the buttons.
+    var open = S.slots.filter(function (t) { return t.ok; }), taken = S.slots.length - open.length;
+    var slots = !open.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No open times this day.') + '</div>' :
+      '<div class="slots" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + open.map(function (t) {
+        return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + esc(t.label.replace(/\s?[AP]M/g, '')) + '</button>'; }).join('') + '</div>';
     var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
     var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };
     return '<section class="card" style="padding:8px"><div class="days">' + days + '<button class="calbtn' + (inRow ? '' : ' on') + '" data-a="cal" aria-label="Pick another date">' + ICON.cal + '</button></div>' +
-      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival start · ' + esc(S.onsite.replace('about ', '')) + ' job</span></div>' + slots + '</section>' +
+      '<div class="meta"><b>' + dayLabel + '</b><span>Arrival windows · ' + esc(S.onsite.replace('about ', '')) + ' job' + (taken ? ' · ' + taken + ' taken' : '') + '</span></div>' + slots + '</section>' +
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
@@ -456,7 +457,15 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     else if (a === 'jump') { var j = S.jobs.filter(function (x) { return x.id === t.value; })[0]; if (j) { S.jobDay = j.date; S.focus = j.id; render(); } }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pin') { var b = document.querySelector('[data-a="login"]'); if (b) b.click(); } if (e.key === 'Escape' && S.overlay) { S.overlay = null; render(); } });
-  document.addEventListener('focusout', function (e) { if (e.target.id === 'f-addr') setTimeout(function () { S.sug = []; renderSug(); }, 150); });
+  var slotAddr = '';
+  document.addEventListener('focusout', function (e) {
+    if (e.target.id !== 'f-addr') return;
+    setTimeout(function () {
+      S.sug = []; renderSug();
+      // Typed without picking a suggestion: refresh times so the county travel gap uses the city or ZIP typed
+      if (!S.verified && S.f.addr.trim() !== slotAddr) { slotAddr = S.f.addr.trim(); loadSlots(); }
+    }, 300);
+  });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); } });
   boot();
 })();

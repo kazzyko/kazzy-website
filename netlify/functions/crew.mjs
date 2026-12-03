@@ -144,7 +144,7 @@ export default async (req) => {
       const date = url.searchParams.get("date") || "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayChicago()) return json({ error: "Pick today or a later date." }, 400);
       const minutes = jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
-      const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(url.searchParams.get("county"));
+      const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(`${url.searchParams.get("county") || ""} ${url.searchParams.get("addr") || ""}`);
       const blocks = await dayBlocks(await token(acct), date);
       const slots = startTimes(date, minutes, county, blocks).map((t) => ({ id: t.id, label: t.label, ok: t.available || t.soon }));
       return json({ date, day: dayLabel(date), minutes, onsite: onsiteText(minutes), slots });
