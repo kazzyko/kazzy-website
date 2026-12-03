@@ -216,9 +216,11 @@ export function fits(start, end, county, blocks) {
   }
   return true;
 }
-export function startTimes(date, minutes, county, blocks, now = Date.now()) {
+// opts.lastStart (crew app only): offer start times up to this time, even if the job runs past 6 PM
+export function startTimes(date, minutes, county, blocks, now = Date.now(), opts = {}) {
   const out = [];
-  for (let s = minOf(DAY_START); s + minutes <= minOf(DAY_END); s += STEP_MIN) {
+  const more = (s) => (opts.lastStart ? s <= minOf(opts.lastStart) : s + minutes <= minOf(DAY_END));
+  for (let s = minOf(DAY_START); more(s); s += STEP_MIN) {
     const start = Date.parse(at(date, hm(s))), end = start + minutes * 60000;
     const ok = fits(start, end, county, blocks);
     const busyBefore = blocks.some((b) => b.start < start && b.end > start - 60 * 60000);

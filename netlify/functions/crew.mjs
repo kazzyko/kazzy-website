@@ -22,6 +22,7 @@ import { buildText } from "./submission-created.mjs";
 import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
 
 const COOKIE = "kkcrew";
+const CREW_HOURS = { lastStart: "20:00" }; // phone bookings can start as late as 8 PM (8–9 PM arrival); the website stops at 6 PM
 const YEAR = 365 * 86400;
 const LAKE_COLORS = new Set(["7", "9"]);
 const json = (body, status = 200, headers = {}) =>
@@ -161,7 +162,7 @@ export default async (req) => {
       const minutes = url.searchParams.get("ev") === "1" ? 30 : jobMinutes(url.searchParams.get("service"), url.searchParams.get("estimate"), url.searchParams.get("loc"));
       const county = countyOfZip(url.searchParams.get("zip")) || countyOfText(`${url.searchParams.get("county") || ""} ${url.searchParams.get("addr") || ""}`);
       const blocks = await dayBlocks(await token(acct), date);
-      const slots = startTimes(date, minutes, county, blocks).map((t) => {
+      const slots = startTimes(date, minutes, county, blocks, Date.now(), CREW_HOURS).map((t) => {
         const ok = t.available || t.soon;
         return ok ? { id: t.id, label: t.label, ok } : { id: t.id, label: t.label, ok, ...whoHas(date, t.id, minutes, county, blocks) };
       });
@@ -179,7 +180,7 @@ export default async (req) => {
       const county = countyOfZip(zip) || countyOfText(`${b.county || ""} ${address}`);
       const minutes = b.estVisit ? 30 : jobMinutes(service, b.estimate, b.location); // estimate visits take 30 minutes
       const tok = await token(acct);
-      const open = startTimes(date, minutes, county, await dayBlocks(tok, date)).find((t) => t.id === slot);
+      const open = startTimes(date, minutes, county, await dayBlocks(tok, date), Date.now(), CREW_HOURS).find((t) => t.id === slot);
       if (!open || !(open.available || open.soon)) return json({ error: "That time was just taken. Pick another time.", taken: true }, 409);
       const startMin = minOf(slot), arrival = windowText(startMin, startMin + arrivalMinutes(minutes));
       const flags = [b.estVisit && "Estimate", b.noTexts && "No texts"].filter(Boolean);
