@@ -1,7 +1,7 @@
 // Customer reminder texts for scheduled jobs (owner request, Nov 30, 2026).
 // Runs every hour; only does anything at 7 AM and 8 AM Chicago time.
 //   8 AM: "we're scheduled for tomorrow" reminder for every job tomorrow (moved from 6 PM, owner, Nov 30)
-//   7 AM: "our crew has you scheduled today" heads-up for jobs starting 8 AM or later
+//   7 AM: "our crew has you scheduled today" heads-up for jobs starting 7:30 AM or later (owner, Dec 3, 2026)
 //   The day's first job gets a set arrival time (start of its window) instead of a window
 // Texts go into the same queue as the form auto-text ("customer-texts"), and a KKLEAD ping
 // makes the business iPhone Shortcut send them from 414-388-6289 right away.
@@ -23,7 +23,8 @@ const LAKE_COLORS = new Set(["7", "9"]);
 export const SKIP_TITLE = /\b(estim\w*|est|quotes?|site\s*visit|walk\s*-?\s*through|no\s*texts?)\b/i;
 const SKIP_PHONES = new Set(["4143886289", "7154121450", "2622084725", "2625106786", "1234567890"]);
 export const EXACT_NOTE = /^\s*arrival:\s*exact\b/im; // notes line that forces a set arrival time
-const MORNING_MIN_START_HOUR = 8; // 7 AM heads-up only for jobs starting at 8 AM or later
+const MORNING_MIN_START_MINUTE = 7 * 60 + 30; // 7 AM heads-up for jobs starting 7:30 AM or later (owner, Dec 3, 2026)
+const minuteOf = (d) => { const p = parts(d); return Number(p.hour) * 60 + Number(p.minute); };
 const FRESH_BOOKING_HOURS = 6;     // no evening reminder if the job was booked in the last 6 hours
 
 // ---------- time helpers
@@ -119,7 +120,7 @@ export function pickReminders(mode, events, date, now = new Date()) {
   for (const ev of jobs) {
     const start = new Date(ev.start.dateTime);
     const phone = phoneOf(ev);
-    if (mode === "morning" && hourOf(start) < MORNING_MIN_START_HOUR) continue;
+    if (mode === "morning" && minuteOf(start) < MORNING_MIN_START_MINUTE) continue;
     if (mode === "evening" && ev.created && now - new Date(ev.created) < FRESH_BOOKING_HOURS * 3600000) continue;
     out.push({ id: ev.id, to: phone.e164, body: buildReminder(mode, ev, date, start.getTime() === firstStart) });
   }
