@@ -22,6 +22,7 @@ const LAKE_COLORS = new Set(["7", "9"]);
 // Title only: online bookings have "Website estimate: $…" in their notes and still get reminders.
 export const SKIP_TITLE = /\b(estim\w*|est|quotes?|site\s*visit|walk\s*-?\s*through|no\s*texts?)\b/i;
 const SKIP_PHONES = new Set(["4143886289", "7154121450", "2622084725", "2625106786", "1234567890"]);
+export const EXACT_NOTE = /^\s*arrival:\s*exact\b/im; // notes line that forces a set arrival time
 const MORNING_MIN_START_HOUR = 8; // 7 AM heads-up only for jobs starting at 8 AM or later
 const FRESH_BOOKING_HOURS = 6;     // no evening reminder if the job was booked in the last 6 hours
 
@@ -87,8 +88,9 @@ export function firstNameOf(ev) {
 export function buildReminder(mode, ev, date, firstOfDay = false) {
   const name = firstNameOf(ev);
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
-  // The day's first job gets a set arrival time (the start of its window), not a window
-  const exact = firstOfDay || !(end > start);
+  // The day's first job gets a set arrival time (the start of its window), not a window.
+  // Owners can force a set time for any job with an "Arrival: exact" line in the notes (owner, Dec 2, 2026).
+  const exact = firstOfDay || !(end > start) || EXACT_NOTE.test(ev.description || "");
   // Arrival window (owner, Dec 1): 30 min for jobs booked 30 min or less, otherwise 1 hour from the start.
   // The calendar event still covers the whole job; customers only hear when we'll arrive.
   const arrivalEnd = new Date(start.getTime() + Math.min(end - start, 60 * 60000));
