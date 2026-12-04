@@ -11,7 +11,7 @@
 import { getStore } from "@netlify/blobs";
 import { TEMPLATES, VAR_HELP, loadSettings, saveSettings, templateText, unknownVars } from "./texts.mjs";
 import { pickReminders } from "../functions/job-reminders.mjs";
-import { pickThankYous } from "../functions/thank-you-texts.mjs";
+import { pickThankYous, pastJobs } from "../functions/thank-you-texts.mjs";
 
 const TZ = "America/Chicago";
 const strong = (name) => getStore({ name, consistency: "strong" });
@@ -25,7 +25,7 @@ const SKIP_STORES = new Set(["job-reminders", "thank-you-texts"]);
 export const AUTOMATIONS = [
   { group: "Runs on the website", name: "Booking confirmations", when: "Right after every booking", what: "Texts the customer that the booking is confirmed (website and crew app).", edit: "Texts page" },
   { group: "Runs on the website", name: "Job reminders", when: "8 AM day before · 7 AM day of", what: "Day-before reminder for every job, then a morning-of heads-up with the arrival time or window.", edit: "Texts page" },
-  { group: "Runs on the website", name: "Thank-you texts", when: "7–10 PM, or next morning", what: "Sends the review request or review thank-you for jobs the 6:30 PM check marked ASK / THANKS.", edit: "Texts page" },
+  { group: "Runs on the website", name: "Thank-you texts", when: "7–10 PM, or next morning", what: "Sends the review request, review thank-you, or repeat-customer thank-you for jobs the 6:30 PM check marked ASK / THANKS (repeat customers are spotted from earlier calendar jobs with the same phone).", edit: "Texts page" },
   { group: "Runs on the website", name: "Form request reply", when: "Right after a quote form", what: "\"Thanks for your request, we'll be in touch.\" Also adds the lead to Callbacks.", edit: "Texts page" },
   { group: "Claude scheduled tasks", name: "Lead tracker nightly sync", when: "Daily 10:17 PM", what: "Fills the Lead Tracker from form emails, QuickBooks, the calendar and LSA calls. Mondays: Meta upload tab.", link: "https://claude.ai/artifact/LHZs7FrwSc96VuwvdG6sn8", linkText: "Open Lead Tracker" },
   { group: "Claude scheduled tasks", name: "Thank-you check", when: "Daily 6:21 AM and 6:32 PM", what: "Checks QuickBooks (was the job done?) and Google review emails, then marks each job ASK, THANKS, HOLD or SKIP." },
@@ -146,8 +146,9 @@ export async function upcoming(events) {
   if (now < 12 * 60) ty.push(["morning", addDays(today, -1), runLabel(today, "6:45 AM", today), `${today} 06:45`]);
   ty.push(["morning", today, runLabel(addDays(today, 1), "6:45 AM", today), `${addDays(today, 1)} 06:45`]);
   const seen = new Set();
+  const history = ty.length ? await pastJobs(ty.map((x) => x[1]).sort()[0]) : []; // earlier jobs, to spot repeat customers
   for (const [mode, date, at, sortAt] of ty)
-    for (const p of pickThankYous(mode, evs(date), date, s)) {
+    for (const p of pickThankYous(mode, evs(date), date, s, history)) {
       if (seen.has(p.id)) continue; seen.add(p.id);
       await add(sentT, `thanks_${p.id}`, { kind: p.key, label: TEMPLATES[p.key].label, at, sortAt, name: p.name, last4: last4(p.to), body: p.body });
     }

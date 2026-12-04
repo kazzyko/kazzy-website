@@ -62,6 +62,11 @@ export const TEMPLATES = {
     vars: ["first", "day_word"],
     text: "Hi {first}, it's Ben from Kazzy & Ko Hauling. Thanks for choosing us {day_word}, and thank you so much for the Google review! It really helps a small business like ours. If you ever need us again or know someone who does, we're just a text away. 🙏",
   },
+  thanks_repeat: {
+    label: "Thank-you for coming back (repeat customer)", when: "7–10 PM after the job (or next morning), when the calendar shows an earlier job with the same phone number",
+    vars: ["first", "day_word"],
+    text: "Hi {first}, it's Ben from Kazzy & Ko Hauling. Thanks for choosing us again {day_word}! We truly appreciate your repeat business and the trust you keep placing in us. If you ever need us again, we're just one call or text away.",
+  },
 };
 export const VAR_HELP = {
   first: "customer's first name", sender: "Ben or Jordan (who tapped it)", when: "booked day and arrival window",
