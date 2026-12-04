@@ -288,11 +288,21 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     // Daytime windows drop AM/PM; evening ones (6 PM on, phone only) keep PM.
     var nOpen = S.slots.filter(function (t) { return t.ok; }).length;
     var short = function (t) { var x = esc(t.label.replace(/\s?[AP]M/g, '')); return t.id >= '18:00' ? x + '<i class="pm">pm</i>' : x; }; // evening windows (phone only) get a small pm
+    // Taken windows in a row with the same name merge into one wide button ("8–11:30 · Steve"); a run never wraps across rows
+    var cols = S.slots.length > 20 ? 5 : 4, cells = [], col = 0;
+    for (var i = 0; i < S.slots.length; i++) {
+      var t = S.slots[i];
+      if (t.ok) { cells.push({ t: t, n: 1 }); col = (col + 1) % cols; continue; }
+      var n = 1;
+      while (i + n < S.slots.length && col + n < cols) { var u = S.slots[i + n]; if (u.ok || (u.who || '') !== (t.who || '') || !!u.est !== !!t.est) break; n++; }
+      cells.push({ t: t, n: n, last: S.slots[i + n - 1] }); col = (col + n) % cols; i += n - 1;
+    }
+    var span = function (a, b) { var x = esc(a.label.split('–')[0].replace(/\s?[AP]M/g, '') + '–' + b.label.split('–').pop().replace(/\s?[AP]M/g, '')); return b.id >= '18:00' ? x + '<i class="pm">pm</i>' : x; };
     var slots = !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No times this day.') + '</div>' :
-      '<div class="slots" style="grid-template-columns:repeat(' + (S.slots.length > 20 ? 5 : 4) + ',minmax(0,1fr))">' + S.slots.map(function (t) {
-        if (!t.ok) return '<button disabled' + (t.est ? ' class="est"' : '') + ' aria-label="' + esc(t.label + ' taken' + (t.who ? ', ' + t.who : '') + (t.est ? ', estimate' : '')) + '"><s>' + short(t) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
-        return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + short(t) + '</button>'; }).join('') + '</div>' +
-      '';
+      '<div class="slots" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cells.map(function (c) {
+        var t = c.t;
+        if (!t.ok) return '<button disabled class="' + (t.est ? 'est' : '') + (c.n > 1 ? ' run' : '') + '"' + (c.n > 1 ? ' style="grid-column:span ' + c.n + '"' : '') + ' aria-label="' + esc(t.label.split('–')[0] + '–' + c.last.label.split('–').pop() + ' taken' + (t.who ? ', ' + t.who : '') + (t.est ? ', estimate' : '')) + '"><s>' + (c.n > 1 ? span(t, c.last) : short(t)) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
+        return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + short(t) + '</button>'; }).join('') + '</div>';
     var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
     var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };
     return '<section class="card" style="padding:8px"><div class="days">' + days + '<button class="calbtn' + (inRow ? '' : ' on') + '" data-a="cal" aria-label="Pick another date">' + ICON.cal + '</button></div>' +
