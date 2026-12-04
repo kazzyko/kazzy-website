@@ -47,6 +47,8 @@ main{flex:1;overflow-y:auto;min-height:0}
 .slots button:disabled{background:#f4f8ff;color:#9aa6bd;border:1px dashed #d6e2f5;cursor:default}
 .slots .pm{font-style:normal;font-size:9px;margin-left:1px}
 .slots[style*="(5"] button{font-size:11px;letter-spacing:-.3px}
+.slots button.near{background:#fff;border:1px dashed #e2e8f0;color:#b6c0d4;font-weight:600}.slots button.near small{color:#b6c0d4}
+.slots button.near.est{background:#fffaf3;border-color:#fed7aa;color:#fdba74}
 .slots button.est{background:#fff3e0;border:1px solid #fb923c;color:#c2410c}
 .slots button.est small{color:#c2410c}
 .ekey{display:inline-block;width:10px;height:10px;border-radius:3px;background:#fff3e0;border:1.5px solid #fb923c;vertical-align:-1px;margin-right:3px}
@@ -329,20 +331,26 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
     // Daytime windows drop AM/PM; evening ones (6 PM on, phone only) keep PM.
     var nOpen = S.slots.filter(function (t) { return t.ok; }).length;
     var short = function (t) { var x = esc(t.label.replace(/\s?[AP]M/g, '')); return t.id >= '18:00' ? x + '<i class="pm">pm</i>' : x; }; // evening windows (phone only) get a small pm
-    // Taken windows in a row with the same name merge into one wide button ("8–11:30 · Steve"); a run never wraps across rows
+    // Taken times merge into one wide button per job. Times inside the job show the job's real time ("8–10 · Todd");
+    // times only blocked because a new job would run into it or by the travel gap show muted ("too close" / "travel"). A run never wraps across rows
     var cols = S.slots.length > 20 ? 5 : 4, cells = [], col = 0;
     for (var i = 0; i < S.slots.length; i++) {
       var t = S.slots[i];
       if (t.ok) { cells.push({ t: t, n: 1 }); col = (col + 1) % cols; continue; }
       var n = 1;
-      while (i + n < S.slots.length && col + n < cols) { var u = S.slots[i + n]; if (u.ok || (u.who || '') !== (t.who || '') || !!u.est !== !!t.est) break; n++; }
+      while (i + n < S.slots.length && col + n < cols) { var u = S.slots[i + n]; if (u.ok || (u.who || '') !== (t.who || '') || !!u.est !== !!t.est || (u.near || '') !== (t.near || '') || (u.jid || '') !== (t.jid || '')) break; n++; }
       cells.push({ t: t, n: n, last: S.slots[i + n - 1] }); col = (col + n) % cols; i += n - 1;
     }
     var span = function (a, b) { var x = esc(a.label.split('–')[0].replace(/\s?[AP]M/g, '') + '–' + b.label.split('–').pop().replace(/\s?[AP]M/g, '')); return b.id >= '18:00' ? x + '<i class="pm">pm</i>' : x; };
     var slots = !S.slots.length ? '<div class="empty" style="padding:10px">' + esc(S.slotsMsg || 'No times this day.') + '</div>' :
       '<div class="slots" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cells.map(function (c) {
         var t = c.t;
-        if (!t.ok) return '<button disabled class="' + (t.est ? 'est' : '') + (c.n > 1 ? ' run' : '') + '"' + (c.n > 1 ? ' style="grid-column:span ' + c.n + '"' : '') + ' aria-label="' + esc(t.label.split('–')[0] + '–' + c.last.label.split('–').pop() + ' taken' + (t.who ? ', ' + t.who : '') + (t.est ? ', estimate' : '')) + '"><s>' + (c.n > 1 ? span(t, c.last) : short(t)) + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
+        if (!t.ok) {
+          var st = c.n > 1 ? ' style="grid-column:span ' + c.n + '"' : '';
+          if (t.near) return '<button disabled class="near' + (t.est ? ' est' : '') + '"' + st + ' aria-label="' + esc((c.n > 1 ? t.label.split('–')[0] + '–' + c.last.label.split('–').pop() : t.label) + ': too close to ' + (t.who || 'another job')) + '">' + (t.near === 'after' ? 'travel' : 'too close') + '<small>' + esc(t.who || '') + '</small></button>';
+          var jl = t.job ? esc(t.job.replace(/\s?[AP]M/g, '')) + (/PM$/.test(t.job) && parseInt(t.job.split('–').pop(), 10) >= 6 && parseInt(t.job.split('–').pop(), 10) < 12 ? '<i class="pm">pm</i>' : '') : (c.n > 1 ? span(t, c.last) : short(t));
+          return '<button disabled class="' + (t.est ? 'est' : '') + (c.n > 1 ? ' run' : '') + '"' + st + ' aria-label="' + esc((t.who || 'Taken') + (t.job ? ' ' + t.job : '') + (t.est ? ', estimate' : '')) + '"><s>' + jl + '</s>' + (t.who ? '<small>' + esc(t.who) + '</small>' : '') + '</button>';
+        }
         return '<button data-a="slot" data-v="' + t.id + '" class="' + (S.slot === t.id ? 'on' : '') + '" aria-label="Arrival ' + esc(t.label) + '">' + short(t) + '</button>'; }).join('') + '</div>';
     var dayLabel = DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate();
     var tg = function (k, label) { return '<label class="' + (S[k] ? 'on' : '') + '"><input type="checkbox" data-a="tg" data-v="' + k + '"' + (S[k] ? ' checked' : '') + '>' + label + '</label>'; };

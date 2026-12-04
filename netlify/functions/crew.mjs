@@ -132,9 +132,14 @@ function whoHas(date, slot, minutes, county, blocks) {
   }).sort((a, b) => (a.allDay - b.allDay) || (Math.abs(a.start - start) - Math.abs(b.start - start)))[0];
   if (!hit) return { who: start <= Date.now() ? "Past" : "" };
   const ev = hit.ev || {};
-  if (hit.allDay || (!phoneOf(ev) && !ev.location)) return { who: "Busy" };
+  // The job's real time (what it actually blocks), and whether this start time falls inside it or is only
+  // blocked because a new job would run into it / the travel gap ("near")
+  const jStart = hit.allDay ? 0 : minuteChicago(new Date(hit.start)), jEnd = hit.allDay ? 1440 : minuteChicago(new Date(hit.end));
+  const job = hit.allDay ? "all day" : windowText(jStart, jEnd), near = hit.allDay ? "" : start < hit.start ? "before" : start >= hit.end ? "after" : "";
+  const extra = { job, near, jid: ev.id || "" };
+  if (hit.allDay || (!phoneOf(ev) && !ev.location)) return { who: "Busy", ...extra };
   const first = firstNameOf(ev) || String(ev.summary || "").trim().split(/\s+/)[0] || "";
-  return { who: clean(/^(junk|light|property|estate|curbside|demo|cleanout|estimate)/i.test(first) ? fullNameOf(ev).split(/\s+/)[0] : first, 12) || "Booked", est: !!hit.estimate };
+  return { who: clean(/^(junk|light|property|estate|curbside|demo|cleanout|estimate)/i.test(first) ? fullNameOf(ev).split(/\s+/)[0] : first, 12) || "Booked", est: !!hit.estimate, ...extra };
 }
 
 // ---------- handler
