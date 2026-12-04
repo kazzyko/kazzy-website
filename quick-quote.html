@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<!-- Facebook/Instagram ad landing page: a short step-by-step quote quiz.
+     Leads go into the same Netlify form as the rest of the site (milwaukee-quote-request),
+     so the lead email, the auto-reply text and the KKLEAD ping all work as usual.
+     Ad link: https://kazzykohauling.com/quick-quote.html?utm_source=facebook&utm_medium=paid&utm_campaign=quick-quote
+     Kept out of Google (noindex, not in sitemap.xml) so it never competes with the main pages. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QHD0PKTNNF"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-QHD0PKTNNF');</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Free Junk Removal Quote in 60 Seconds | Kazzy &amp; Ko Hauling</title>
+<meta name="description" content="Answer a few quick questions and get a ballpark price for junk removal, cleanouts or light demolition in Milwaukee, Waukesha, Racine and Ozaukee Counties." />
+<meta name="robots" content="noindex, follow" />
+<link rel="canonical" href="https://kazzykohauling.com/quick-quote.html" />
+<meta name="theme-color" content="#102a63" />
+<meta property="og:title" content="When junk has to go, call Kazzy &amp; Ko" />
+<meta property="og:description" content="Get a ballpark price in about a minute. Locally owned, 5.0 on Google." />
+<meta property="og:image" content="https://kazzykohauling.com/og-image.jpeg" />
+<link rel="icon" href="favicon.ico" sizes="any" /><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" /><link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<style>
+/* Quick-quote layer on top of the site's styles.css */
+[hidden]{display:none!important}
+.qq-top{background:linear-gradient(180deg,var(--royal-950) 0%,var(--royal-900) 100%);color:#fff;border-bottom:3px solid var(--gold-400)}
+.qq-top-inner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0}
+.qq-brand{display:flex;align-items:center;gap:.55rem;color:#fff;font:800 .95rem/1.1 var(--font-display)}
+.qq-brand img{width:40px;height:40px;border-radius:50%;background:#fff}
+.qq-brand small{display:block;font:600 .72rem/1.2 var(--font-body);color:var(--royal-100)}
+.qq-hero{background:linear-gradient(180deg,var(--royal-900) 0%,var(--royal-800) 100%);color:#fff;padding:1.4rem 0 5.5rem;text-align:center}
+.qq-tagline{font:900 clamp(1.7rem,6.4vw,2.9rem)/1.08 var(--font-display);letter-spacing:-.02em;color:#fff;max-width:20ch;margin:0 auto .6rem}
+.qq-tagline .accent{color:var(--gold-300)}
+.qq-sub{color:var(--royal-100);font-size:1rem;max-width:36rem;margin:0 auto .9rem}
+.qq-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .5rem;padding:0;margin:0}
+.qq-chips li{list-style:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-pill);padding:.25rem .75rem;font-size:.8rem;font-weight:700;color:#fff}
+.qq-chips .stars{color:var(--gold-300);margin-right:.25rem;letter-spacing:1px}
+
+.qq-wrap{margin:-4.6rem auto 0;max-width:620px;padding:0 .9rem;position:relative;z-index:2}
+.qq-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);overflow:hidden;border:1px solid var(--line)}
+.qq-progress{height:7px;background:var(--royal-50)}
+.qq-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-400),var(--gold-500));transition:width .3s ease}
+.qq-meta{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1.2rem 0;font-size:.8rem;font-weight:700;color:var(--muted)}
+.qq-back{background:none;border:0;color:var(--royal-600);font:700 .85rem var(--font-body);cursor:pointer;padding:.2rem 0}
+.qq-back:disabled{visibility:hidden}
+.qq-form{padding:.5rem 1.2rem 1.3rem}
+.qq-step h2{font-size:clamp(1.3rem,5vw,1.6rem);color:var(--royal-900);margin:.35rem 0 .3rem}
+.qq-step .qq-hint{color:var(--muted);font-size:.92rem;margin-bottom:1rem}
+.qq-opts{display:grid;gap:.6rem}
+.qq-opts.two{grid-template-columns:1fr 1fr}
+.qq-opt{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;background:#fff;border:2px solid #c9d8f0;border-radius:var(--radius-md);padding:.85rem 1rem;cursor:pointer;font:inherit;color:var(--ink);transition:border-color .12s,background .12s,transform .12s}
+.qq-opt:hover{border-color:var(--royal-500);background:var(--royal-50)}
+.qq-opt:active{transform:scale(.99)}
+.qq-opt.sel{border-color:var(--royal-500);background:var(--royal-50);box-shadow:0 0 0 2px var(--royal-500) inset}
+.qq-opt .ico{flex:0 0 2.6rem;height:2.6rem;border-radius:12px;background:var(--gold-100);border:1px solid var(--gold-300);display:grid;place-items:center;font-size:1.35rem}
+.qq-opt .t{display:block;font:800 1rem/1.25 var(--font-display);color:var(--royal-900)}
+.qq-opt .s{display:block;font-size:.83rem;color:var(--muted);line-height:1.35;margin-top:.1rem}
+.qq-opt .p{margin-left:auto;font:800 .95rem var(--font-display);color:var(--royal-700);white-space:nowrap}
+.qq-opts.two .qq-opt{flex-direction:column;align-items:flex-start;gap:.35rem}
+.qq-opts.two .qq-opt .p{margin-left:0}
+.qq-multi .qq-opt{padding:.7rem .9rem}
+.qq-multi .qq-opt::after{content:"";margin-left:auto;width:1.25rem;height:1.25rem;border:2px solid #b8c9e6;border-radius:6px;flex:0 0 auto}
+.qq-multi .qq-opt.sel::after{background:var(--royal-600) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat;border-color:var(--royal-600)}
+.qq-next{margin-top:1rem;width:100%}
+.qq-note{margin-top:.8rem;font-size:.88rem;border-radius:var(--radius-sm);padding:.6rem .8rem;background:var(--gold-100);border:1px solid var(--gold-300);color:var(--royal-900)}
+.qq-note.ok{background:#e8f8ee;border-color:#9bd8b2;color:#0f5b2b}
+.qq-err{color:#b42318;font-weight:700;font-size:.88rem;margin-top:.6rem}
+.qq-zip{font:800 1.6rem/1 var(--font-display);letter-spacing:.12em;text-align:center;padding:.8rem}
+.qq-result{background:linear-gradient(180deg,var(--royal-50),#fff);border:1.5px solid var(--royal-100);border-radius:var(--radius-md);padding:1rem 1.1rem;margin:.4rem 0 1rem;text-align:center}
+.qq-result .lbl{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.qq-result .big{font:900 2.4rem/1.1 var(--font-display);color:var(--royal-900);margin:.15rem 0}
+.qq-result .big.words{font-size:1.35rem;line-height:1.25}
+.qq-result p{font-size:.86rem;color:var(--body);margin:0}
+.qq-form .form-group{margin-bottom:.8rem}
+.qq-form .form-label{display:block;font-weight:700;font-size:.9rem;color:var(--royal-900);margin-bottom:.3rem}
+.qq-form .opt{color:var(--muted);font-weight:500}
+.qq-form .form-row{display:grid;grid-template-columns:1fr;gap:0 .8rem}
+@media(min-width:520px){.qq-form .form-row{grid-template-columns:1fr 1fr}}
+.qq-photo{display:flex;align-items:center;gap:.75rem;border:2px dashed var(--royal-300);border-radius:var(--radius-md);padding:.8rem .9rem;background:var(--royal-50);cursor:pointer}
+.qq-photo .ico{font-size:1.5rem}
+.qq-photo strong{display:block;color:var(--royal-900);font-size:.95rem}
+.qq-photo span{font-size:.82rem;color:var(--muted)}
+.qq-photo input{position:absolute;opacity:0;width:1px;height:1px}
+.qq-photo.has{border-style:solid;border-color:#16a34a;background:#e8f8ee}
+.qq-micro{font-size:.8rem;color:var(--muted);text-align:center;margin-top:.7rem}
+.qq-micro a{color:var(--royal-600);font-weight:700}
+.qq-alt{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:0 1.2rem 1.2rem}
+.qq-alt .btn{font-size:.88rem;padding:.65rem .5rem}
+.qq-alt-label{text-align:center;font-size:.8rem;color:var(--muted);font-weight:700;padding:0 1.2rem .5rem;border-top:1px solid var(--line);padding-top:.9rem}
+
+.qq-proof{padding:2.2rem 0 1rem}
+.qq-review{max-width:620px;margin:0 auto 1.4rem;background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:1.2rem 1.3rem;box-shadow:var(--shadow-sm);text-align:center}
+.qq-review .stars{color:var(--gold-500);font-size:1.15rem;letter-spacing:2px}
+.qq-review blockquote{font:700 1.08rem/1.4 var(--font-display);color:var(--royal-900);margin:.3rem 0}
+.qq-review cite{font-style:normal;font-size:.85rem;color:var(--muted)}
+.qq-ba{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:620px;margin:0 auto}
+.qq-ba figure{margin:0;position:relative}
+.qq-ba .photo-frame{aspect-ratio:3/4}
+.qq-ba figcaption{position:absolute;top:.6rem;left:.6rem;background:var(--royal-900);color:#fff;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:.2rem .55rem;border-radius:var(--radius-pill)}
+.qq-ba figure:last-child figcaption{background:var(--gold-400);color:var(--royal-900)}
+.qq-owners{max-width:620px;margin:1.6rem auto 0;display:grid;grid-template-columns:84px 1fr;gap:1rem;align-items:center}
+.qq-owners img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--gold-400)}
+.qq-owners h2{font-size:1.15rem;color:var(--royal-900);margin-bottom:.2rem}
+.qq-owners p{font-size:.92rem;color:var(--body)}
+.qq-cta{text-align:center;margin-top:1.6rem}
+.qq-small .section-header{margin-bottom:1rem}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#qq">Skip to the quote</a>
+
+<div class="qq-top"><div class="container qq-top-inner">
+  <span class="qq-brand"><img src="logo.png" alt="" width="40" height="40" /><span>Kazzy &amp; Ko Hauling<small>Junk Removal &amp; Light Demo</small></span></span>
+  <a href="tel:+14143886289" class="btn btn-primary btn-sm"><span aria-hidden="true">📞</span> Call</a>
+</div></div>
+
+<main id="main">
+<section class="qq-hero"><div class="container">
+  <h1 class="qq-tagline">When junk has to go, <span class="accent">call Kazzy &amp; Ko.</span></h1>
+  <p class="qq-sub">Answer 5 quick taps and see your ballpark price. Takes about a minute.</p>
+  <ul class="qq-chips">
+    <li><span class="stars" aria-hidden="true">★★★★★</span><span data-gr="rating">5.0</span> on Google</li>
+    <li>Locally owned</li>
+    <li>Licensed &amp; insured</li>
+  </ul>
+</div></section>
+
+<div class="qq-wrap" id="qq">
+<div class="qq-card">
+  <div class="qq-progress" aria-hidden="true"><i></i></div>
+  <div class="qq-meta"><button type="button" class="qq-back" disabled>← Back</button><span class="qq-count" aria-live="polite"></span></div>
+
+  <form name="milwaukee-quote-request" method="POST" action="/thank-you.html" enctype="multipart/form-data" data-netlify="true" netlify-honeypot="bot-field" class="qq-form" novalidate>
+    <input type="hidden" name="form-name" value="milwaukee-quote-request" />
+    <input type="hidden" name="source_page" value="Facebook Ads - Quick Quote quiz" />
+    <input type="hidden" name="lead_source" value="" />
+    <input type="hidden" name="ad_campaign" value="" />
+    <input type="hidden" name="ad_keyword" value="" />
+    <input type="hidden" name="first_page" value="" />
+    <input type="hidden" name="subject" value="New website lead" />
+    <input type="hidden" name="booking_status" value="Contact to schedule" />
+    <input type="hidden" name="schedule_method" value="Contact me to schedule" />
+    <input type="hidden" name="service_type" value="" />
+    <input type="hidden" name="load_size" value="" />
+    <input type="hidden" name="item_location" value="" />
+    <input type="hidden" name="preferred_timing" value="" />
+    <input type="hidden" name="estimated_price" value="" />
+    <input type="hidden" name="job_description" value="" />
+    <p class="hidden-honeypot"><label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
+
+    <!-- 1. What -->
+    <div class="qq-step" data-step="what">
+      <h2>What do you need gone?</h2>
+      <p class="qq-hint">Tap one to get started.</p>
+      <div class="qq-opts">
+        <button type="button" class="qq-opt" data-val="items"><span class="ico" aria-hidden="true">🛋️</span><span><span class="t">A few bulky items</span><span class="s">Couch, mattress, appliance, furniture</span></span></button>
+        <button type="button" class="qq-opt" data-val="cleanout"><span class="ico" aria-hidden="true">📦</span><span><span class="t">A cleanout</span><span class="s">Garage, basement, whole house, storage unit</span></span></button>
+        <button type="button" class="qq-opt" data-val="demo"><span class="ico" aria-hidden="true">🔨</span><span><span class="t">Tear something down</span><span class="s">Shed, deck, hot tub, fence, playset</span></span></button>
+        <button type="button" class="qq-opt" data-val="debris"><span class="ico" aria-hidden="true">🌿</span><span><span class="t">Debris or yard waste</span><span class="s">Construction scraps, brush, dirt, shingles</span></span></button>
+        <button type="button" class="qq-opt" data-val="heavy"><span class="ico" aria-hidden="true">🎹</span><span><span class="t">One heavy specialty item</span><span class="s">Piano, pool table, safe, gym equipment</span></span></button>
+      </div>
+    </div>
+
+    <!-- 2a. Item count -->
+    <div class="qq-step" data-step="count" hidden>
+      <h2>How many items?</h2>
+      <p class="qq-hint">Labor, hauling and disposal are included.</p>
+      <div class="qq-opts">
+        <button type="button" class="qq-opt" data-val="1"><span class="ico" aria-hidden="true">1</span><span><span class="t">1 item</span><span class="s">A couch, recliner, mattress or appliance</span></span><span class="p" data-p1>$145</span></button>
+        <button type="button" class="qq-opt" data-val="2"><span class="ico" aria-hidden="true">2</span><span><span class="t">2 items</span><span class="s">Couch and loveseat, washer and dryer</span></span><span class="p" data-p2>$195</span></button>
+        <button type="button" class="qq-opt" data-val="3-5"><span class="ico" aria-hidden="true">3+</span><span><span class="t">3 to 5 items</span><span class="s">About a quarter of our trailer</span></span><span class="p">$250</span></button>
+        <button type="button" class="qq-opt" data-val="more"><span class="ico" aria-hidden="true">6+</span><span><span class="t">6 or more</span><span class="s">We'll size it by trailer space next</span></span></button>
+      </div>
+    </div>
+
+    <!-- 2b. Load size -->
+    <div class="qq-step" data-step="size" hidden>
+      <h2>About how much is there?</h2>
+      <p class="qq-hint">Our trailer holds 14 cubic yards, about 4 pickup trucks. Best guess is fine.</p>
+      <div class="qq-opts">
+        <button type="button" class="qq-opt" data-val="1/4 trailer" data-price="$250"><span class="ico" aria-hidden="true">¼</span><span><span class="t">A small pile</span><span class="s">3–5 pieces, or a stack of bags and boxes</span></span><span class="p">$250</span></button>
+        <button type="button" class="qq-opt" data-val="1/2 trailer" data-price="$400"><span class="ico" aria-hidden="true">½</span><span><span class="t">Half a garage bay</span><span class="s">6–8 pieces plus bags and boxes</span></span><span class="p">$400</span></button>
+        <button type="button" class="qq-opt" data-val="3/4 trailer" data-price="$550"><span class="ico" aria-hidden="true">¾</span><span><span class="t">A packed room</span><span class="s">8–10 pieces plus bags and boxes</span></span><span class="p">$550</span></button>
+        <button type="button" class="qq-opt" data-val="Full trailer" data-price="$700"><span class="ico" aria-hidden="true">1</span><span><span class="t">A full garage or basement</span><span class="s">12–15 pieces plus bags and small items</span></span><span class="p">$700</span></button>
+        <button type="button" class="qq-opt" data-val="More than a full trailer" data-price="$700+"><span class="ico" aria-hidden="true">🏠</span><span><span class="t">A whole house</span><span class="s">More than one trailer load</span></span><span class="p">$700+</span></button>
+        <button type="button" class="qq-opt" data-val="Not sure" data-price=""><span class="ico" aria-hidden="true">?</span><span><span class="t">Not sure</span><span class="s">A photo at the end gets you an exact price</span></span></button>
+      </div>
+    </div>
+
+    <!-- 2c. Demo type -->
+    <div class="qq-step" data-step="demo" hidden>
+      <h2>What are we tearing down?</h2>
+      <p class="qq-hint">Demolition, loading and haul-away are all included.</p>
+      <div class="qq-opts two">
+        <button type="button" class="qq-opt" data-val="Shed"><span class="ico" aria-hidden="true">🛖</span><span class="t">Shed</span></button>
+        <button type="button" class="qq-opt" data-val="Deck"><span class="ico" aria-hidden="true">🪵</span><span class="t">Deck</span></button>
+        <button type="button" class="qq-opt" data-val="Hot tub"><span class="ico" aria-hidden="true">♨️</span><span class="t">Hot tub</span></button>
+        <button type="button" class="qq-opt" data-val="Fence"><span class="ico" aria-hidden="true">🚧</span><span class="t">Fence</span></button>
+        <button type="button" class="qq-opt" data-val="Playset or trampoline"><span class="ico" aria-hidden="true">🛝</span><span class="t">Playset or trampoline</span></button>
+        <button type="button" class="qq-opt" data-val="Something else"><span class="ico" aria-hidden="true">🔧</span><span class="t">Something else</span></button>
+      </div>
+    </div>
+
+    <!-- 2d. Heavy item -->
+    <div class="qq-step" data-step="heavy" hidden>
+      <h2>Which item?</h2>
+      <p class="qq-hint">Priced by size, weight and stairs. We bring the dollies and straps.</p>
+      <div class="qq-opts two">
+        <button type="button" class="qq-opt" data-val="Piano"><span class="ico" aria-hidden="true">🎹</span><span class="t">Piano</span></button>
+        <button type="button" class="qq-opt" data-val="Pool table"><span class="ico" aria-hidden="true">🎱</span><span class="t">Pool table</span></button>
+        <button type="button" class="qq-opt" data-val="Safe"><span class="ico" aria-hidden="true">🔒</span><span class="t">Safe</span></button>
+        <button type="button" class="qq-opt" data-val="Gym equipment"><span class="ico" aria-hidden="true">🏋️</span><span class="t">Gym equipment</span></button>
+        <button type="button" class="qq-opt" data-val="Something else heavy"><span class="ico" aria-hidden="true">📦</span><span class="t">Something else</span></button>
+      </div>
+    </div>
+
+    <!-- 3. Where -->
+    <div class="qq-step qq-multi" data-step="where" hidden>
+      <h2>Where is it?</h2>
+      <p class="qq-hint">Check all that apply. We carry it out from anywhere.</p>
+      <div class="qq-opts">
+        <button type="button" class="qq-opt" data-val="Curbside or driveway"><span><span class="t">Curbside or driveway</span><span class="s" data-curb-hint>Already outside? It costs less.</span></span></button>
+        <button type="button" class="qq-opt" data-val="Garage"><span class="t">Garage</span></button>
+        <button type="button" class="qq-opt" data-val="Basement"><span class="t">Basement</span></button>
+        <button type="button" class="qq-opt" data-val="First floor"><span class="t">First floor</span></button>
+        <button type="button" class="qq-opt" data-val="Second floor or higher"><span class="t">Upstairs</span></button>
+        <button type="button" class="qq-opt" data-val="Backyard or outdoors"><span class="t">Backyard or outdoors</span></button>
+        <button type="button" class="qq-opt" data-val="Storage unit or other"><span class="t">Storage unit or somewhere else</span></button>
+      </div>
+      <p class="qq-err" hidden>Pick at least one.</p>
+      <button type="button" class="btn btn-primary qq-next" data-next>Next →</button>
+    </div>
+
+    <!-- 4. When -->
+    <div class="qq-step" data-step="when" hidden>
+      <h2>When do you need it gone?</h2>
+      <p class="qq-hint">Same-day and next-day pickups are often open.</p>
+      <div class="qq-opts">
+        <button type="button" class="qq-opt" data-val="As soon as possible"><span class="ico" aria-hidden="true">⚡</span><span><span class="t">As soon as possible</span><span class="s">Today, tomorrow or this week</span></span></button>
+        <button type="button" class="qq-opt" data-val="Within the next week"><span class="ico" aria-hidden="true">📅</span><span><span class="t">Within the next week or two</span></span></button>
+        <button type="button" class="qq-opt" data-val="More than a week from now"><span class="ico" aria-hidden="true">🗓️</span><span><span class="t">I have a date in mind later</span><span class="s">A move, a sale, a closing</span></span></button>
+        <button type="button" class="qq-opt" data-val="Flexible, just getting a price"><span class="ico" aria-hidden="true">💬</span><span><span class="t">Just getting a price for now</span></span></button>
+      </div>
+    </div>
+
+    <!-- 5. ZIP -->
+    <div class="qq-step" data-step="zip" hidden>
+      <h2>What's your ZIP code?</h2>
+      <p class="qq-hint">So we can make sure we cover your area.</p>
+      <div class="form-group"><label for="zip_code" class="visually-hidden">ZIP code</label>
+        <input type="text" id="zip_code" name="zip_code" class="form-control qq-zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="53207" /></div>
+      <p class="qq-note ok" data-zip-ok hidden>✓ Good news, you're in our service area.</p>
+      <p class="qq-note" data-zip-far hidden>That's a bit outside our usual area, but send it over. We'll tell you if we can make it work (a small travel fee may apply).</p>
+      <p class="qq-err" hidden>Please enter a 5-digit ZIP code.</p>
+      <button type="button" class="btn btn-primary qq-next" data-next>See My Price →</button>
+    </div>
+
+    <!-- 6. Result + contact -->
+    <div class="qq-step" data-step="contact" hidden>
+      <div class="qq-result">
+        <div class="lbl" data-res-label>Your ballpark price</div>
+        <div class="big" data-res-price>$250</div>
+        <p data-res-note>Final price is set on site by how much trailer space it actually takes. No surprises.</p>
+      </div>
+      <h2>Where should we text your exact quote?</h2>
+      <p class="qq-hint">Ben or Jordan will reply, usually within an hour (6 AM to 9 PM, daily).</p>
+      <div class="form-row">
+        <div class="form-group"><label for="full_name" class="form-label">Your name</label><input type="text" id="full_name" name="full_name" class="form-control" autocomplete="name" placeholder="Jane Doe" /></div>
+        <div class="form-group"><label for="phone" class="form-label">Mobile number</label><input type="tel" id="phone" name="phone" class="form-control" autocomplete="tel" inputmode="tel" placeholder="(414) 555-0199" /></div>
+      </div>
+      <div class="form-group">
+        <label class="qq-photo"><span class="ico" aria-hidden="true">📷</span><span><strong data-photo-t>Add a photo for an exact price</strong><span data-photo-s>Optional, but it's the fastest way to a firm number</span></span><input type="file" id="job_photo" name="job_photo" accept="image/*" /></label>
+      </div>
+      <div class="form-group"><label for="qq_notes" class="form-label">Anything we should know? <span class="opt">(optional)</span></label><input type="text" id="qq_notes" class="form-control" placeholder="e.g. narrow stairs, fridge is in the basement" /></div>
+      <div class="form-group"><label for="email" class="form-label">Email <span class="opt">(optional)</span></label><input type="email" id="email" name="email" class="form-control" autocomplete="email" placeholder="you@example.com" /></div>
+      <p class="qq-err" hidden></p>
+      <button type="submit" class="btn btn-primary qq-next">Text Me My Quote →</button>
+      <p class="qq-micro">Free and no obligation. By sending, you agree we can call or text you about this request. Rather text photos yourself? <a href="sms:+14143886289">(414) 388-6289</a></p>
+    </div>
+
+    <noscript><p class="qq-note">This quick quote needs JavaScript. You can still <a href="schedule-a-pickup.html">request a quote here</a> or call (414) 388-6289.</p></noscript>
+  </form>
+
+  <div class="qq-alt-label">Rather talk to a person?</div>
+  <div class="qq-alt"><a href="tel:+14143886289" class="btn btn-navy"><span aria-hidden="true">📞</span> Call</a><a href="sms:+14143886289" class="btn btn-outline">💬 Text photos</a></div>
+</div>
+</div>
+
+<section class="qq-proof"><div class="container">
+  <div class="qq-review"><div class="stars" aria-hidden="true">★★★★★</div><blockquote>“Friendly, prompt and careful carrying furniture.”</blockquote><cite>Bet Brown · one of <span data-gr="count">67</span> five-star Google reviews</cite></div>
+  <div class="qq-ba">
+    <figure><div class="photo-frame"><picture><source type="image/webp" srcset="job-garage2-before-480.webp 480w, job-garage2-before.webp 900w" sizes="(min-width: 640px) 300px, 50vw" /><img src="job-garage2-before.webp" alt="Garage full of junk before our cleanout" loading="lazy" decoding="async" /></picture></div><figcaption>Before</figcaption></figure>
+    <figure><div class="photo-frame"><picture><source type="image/webp" srcset="job-garage2-after-480.webp 480w, job-garage2-after.webp 900w" sizes="(min-width: 640px) 300px, 50vw" /><img src="job-garage2-after.webp" alt="The same garage empty and swept after our cleanout" loading="lazy" decoding="async" /></picture></div><figcaption>After</figcaption></figure>
+  </div>
+  <div class="qq-owners">
+    <img src="meet-the-owners-480.webp" alt="Ben and Jordan, owners of Kazzy &amp; Ko Hauling" width="84" height="84" loading="lazy" />
+    <div><h2>You get Ben or Jordan, not a call center</h2><p>We answer the phone, give the quote, do the lifting and sweep up after. Usable items get donated and metal gets recycled.</p></div>
+  </div>
+  <div class="qq-cta"><a href="#qq" class="btn btn-primary">See My Price →</a></div>
+</div></section>
+
+<section class="section section-alt qq-small"><div class="container">
+  <div class="section-header"><h2>How it works</h2></div>
+  <div class="steps">
+    <div class="step"><h3>Tap through the quote</h3><p>About a minute. Add a photo if you have one.</p></div>
+    <div class="step"><h3>We text your price</h3><p>Usually within an hour, 6 AM to 9 PM, seven days a week.</p></div>
+    <div class="step"><h3>We haul it all away</h3><p>We do all the lifting, load the trailer and sweep up. You don't touch a thing.</p></div>
+  </div>
+  <p class="lp-note" style="text-align:center;color:var(--muted);font-size:.88rem;margin-top:1.2rem">Serving Milwaukee, Waukesha, Racine and Ozaukee Counties. Cash, card or check (3% fee on electronic payments).</p>
+</div></section>
+</main>
+
+<footer class="site-footer"><div class="container"><div class="footer-bottom">
+<span>© 2026 Kazzy &amp; Ko Hauling LLC. Licensed &amp; insured in Wisconsin.</span>
+<span><a href="privacy.html">Privacy Policy</a> · <a href="./">Full website</a></span>
+</div></div></footer>
+
+<script src="app.js" defer></script>
+<script>(function () {
+  var form = document.querySelector('.qq-form'); if (!form) return;
+  var steps = {}, history = [], cur = 'what';
+  Array.prototype.forEach.call(form.querySelectorAll('[data-step]'), function (el) { steps[el.getAttribute('data-step')] = el; });
+  var bar = document.querySelector('.qq-progress i'), back = document.querySelector('.qq-back'), count = document.querySelector('.qq-count');
+  var A = { what: '', detail: '', detailLabel: '', size: '', price: '', where: [], when: '' };
+  var ORDER = ['what', 'detail', 'where', 'when', 'zip', 'contact'];
+  var WHAT = {
+    items: { svc: 'Junk Removal', label: 'A few bulky items', next: 'count' },
+    cleanout: { svc: 'Property Cleanout', label: 'A cleanout', next: 'size' },
+    demo: { svc: 'Light Demolition', label: 'Tear something down', next: 'demo' },
+    debris: { svc: 'Junk Removal', label: 'Debris or yard waste', next: 'size' },
+    heavy: { svc: 'Junk Removal', label: 'One heavy specialty item', next: 'heavy' }
+  };
+  var set = function (n, v) { var el = form.querySelector('[name="' + n + '"]'); if (el) el.value = v || ''; };
+  var meta = function (name, extra) { try { if (typeof window.fbq === 'function') window.fbq('trackCustom', name, extra || {}); } catch (e) {} try { if (typeof window.gtag === 'function') window.gtag('event', name.toLowerCase(), extra || {}); } catch (e) {} };
+
+  function stage(name) { return ['count', 'size', 'demo', 'heavy'].indexOf(name) > -1 ? 'detail' : name; }
+  function show(name, push) {
+    if (push !== false && cur !== name) history.push(cur);
+    steps[cur].hidden = true; cur = name; steps[cur].hidden = false;
+    var i = ORDER.indexOf(stage(name)), total = ORDER.length;
+    if (A.what === 'demo' || A.what === 'heavy') { total = ORDER.length; }
+    bar.style.width = Math.round((i / (total - 1)) * 100) + '%';
+    count.textContent = name === 'contact' ? 'Last step' : 'Step ' + (i + 1) + ' of ' + (total - 1);
+    back.disabled = history.length === 0;
+    if (push !== false) {
+      var card = document.getElementById('qq');
+      var top = card.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.5) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    var f = steps[cur].querySelector('input:not([type=hidden]):not([type=file])');
+    if (f && (name === 'zip')) setTimeout(function () { f.focus(); }, 250);
+    if (name === 'contact') fillResult();
+  }
+  back.addEventListener('click', function () { if (!history.length) return; var prev = history.pop(); show(prev, false); back.disabled = history.length === 0; });
+
+  function pick(stepEl, btn) {
+    Array.prototype.forEach.call(stepEl.querySelectorAll('.qq-opt'), function (b) { b.classList.remove('sel'); });
+    btn.classList.add('sel');
+  }
+  function curbOn() { return A.where.indexOf('Curbside or driveway') > -1; }
+
+  // Step 1
+  steps.what.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return;
+    pick(steps.what, b);
+    var w = b.getAttribute('data-val'); var cfg = WHAT[w];
+    if (A.what !== w) { A.detail = ''; A.size = ''; A.price = ''; }
+    A.what = w; set('service_type', cfg.svc);
+    if (history.length === 0) meta('QuizStart', { choice: cfg.label });
+    setTimeout(function () { show(cfg.next); }, 140);
+  });
+  // Item count
+  steps.count.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return; pick(steps.count, b);
+    var v = b.getAttribute('data-val');
+    if (v === 'more') { A.detail = '6 or more items'; setTimeout(function () { show('size'); }, 140); return; }
+    A.detail = v === '1' ? '1 item' : v === '2' ? '2 items' : '3 to 5 items';
+    A.size = v === '1' ? '1 bulky item' : v === '2' ? '2 bulky items' : '1/4 trailer';
+    A.price = v === '1' ? '$145' : v === '2' ? '$195' : '$250';
+    setTimeout(function () { show('where'); }, 140);
+  });
+  // Load size
+  steps.size.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return; pick(steps.size, b);
+    A.size = b.getAttribute('data-val'); A.price = b.getAttribute('data-price') || '';
+    setTimeout(function () { show('where'); }, 140);
+  });
+  // Demo and heavy items skip the price (priced per job) and, for demo, the location question
+  steps.demo.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return; pick(steps.demo, b);
+    A.detail = b.getAttribute('data-val'); A.size = ''; A.price = ''; A.where = ['Backyard or outdoors'];
+    setTimeout(function () { show('when'); }, 140);
+  });
+  steps.heavy.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return; pick(steps.heavy, b);
+    A.detail = b.getAttribute('data-val'); A.size = ''; A.price = '';
+    setTimeout(function () { show('where'); }, 140);
+  });
+  // Where (multi)
+  steps.where.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return;
+    b.classList.toggle('sel');
+    A.where = Array.prototype.filter.call(steps.where.querySelectorAll('.qq-opt'), function (x) { return x.classList.contains('sel'); }).map(function (x) { return x.getAttribute('data-val'); });
+    steps.where.querySelector('.qq-err').hidden = true;
+  });
+  steps.where.querySelector('[data-next]').addEventListener('click', function () {
+    if (!A.where.length) { steps.where.querySelector('.qq-err').hidden = false; return; }
+    show('when');
+  });
+  // When
+  steps.when.addEventListener('click', function (e) {
+    var b = e.target.closest('.qq-opt'); if (!b) return; pick(steps.when, b);
+    A.when = b.getAttribute('data-val'); set('preferred_timing', A.when);
+    setTimeout(function () { show('zip'); }, 140);
+  });
+  // ZIP: SE Wisconsin starts 530-532 and 534 (Milwaukee, Waukesha, Ozaukee, Racine)
+  var zipIn = document.getElementById('zip_code');
+  var zipOk = steps.zip.querySelector('[data-zip-ok]'), zipFar = steps.zip.querySelector('[data-zip-far]'), zipErr = steps.zip.querySelector('.qq-err');
+  function zipCheck() {
+    zipIn.value = zipIn.value.replace(/\D/g, '').slice(0, 5);
+    var z = zipIn.value, full = /^\d{5}$/.test(z), near = /^(53[0-2]|534)/.test(z);
+    zipOk.hidden = !(full && near); zipFar.hidden = !(full && !near); if (full) zipErr.hidden = true;
+    return full;
+  }
+  zipIn.addEventListener('input', zipCheck);
+  zipIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); steps.zip.querySelector('[data-next]').click(); } });
+  steps.zip.querySelector('[data-next]').addEventListener('click', function () {
+    if (!zipCheck()) { zipErr.hidden = false; zipIn.focus(); return; }
+    meta('QuizComplete', { service: WHAT[A.what].label });
+    show('contact');
+  });
+
+  // Result card
+  function priceNow() {
+    var p = A.price;
+    if (curbOn() && A.where.length === 1) { if (A.size === '1 bulky item') p = '$125'; if (A.size === '2 bulky items') p = '$175'; }
+    return p;
+  }
+  function fillResult() {
+    var p = priceNow(), big = steps.contact.querySelector('[data-res-price]'), lbl = steps.contact.querySelector('[data-res-label]'), note = steps.contact.querySelector('[data-res-note]');
+    var photoT = steps.contact.querySelector('[data-photo-t]'), photoS = steps.contact.querySelector('[data-photo-s]');
+    big.classList.remove('words');
+    if (A.what === 'demo' || A.what === 'heavy') {
+      lbl.textContent = A.detail + ' ' + (A.what === 'demo' ? 'removal' : 'removal');
+      big.textContent = 'Priced per job'; big.classList.add('words');
+      note.textContent = 'Size, access and stairs change the price, so we quote these one by one. A photo gets you a firm number fastest.';
+      photoT.textContent = 'Add a photo (strongly recommended)'; photoS.textContent = 'One picture lets us give you a firm price, not a range';
+    } else if (!p) {
+      lbl.textContent = 'Your price';
+      big.textContent = 'From $125';
+      note.textContent = 'Send a photo and we will text you an exact number. You only pay for the trailer space you use.';
+      photoT.textContent = 'Add a photo for an exact price'; photoS.textContent = 'The fastest way to a firm number';
+    } else {
+      lbl.textContent = 'Your ballpark price';
+      big.textContent = p;
+      note.textContent = (p === '$125' || p === '$175' ? 'Curbside pricing. ' : 'Labor, hauling and disposal included. ') + 'Final price is set on site by how much trailer space it actually takes.';
+      photoT.textContent = 'Add a photo to lock in your price'; photoS.textContent = 'Optional, but it\'s the fastest way to a firm number';
+    }
+  }
+
+  // Photo label
+  var photo = document.getElementById('job_photo');
+  photo.addEventListener('change', function () {
+    var lab = photo.closest('.qq-photo'); var has = photo.files && photo.files.length;
+    lab.classList.toggle('has', !!has);
+    if (has) { lab.querySelector('[data-photo-t]').textContent = '✓ Photo added'; lab.querySelector('[data-photo-s]').textContent = photo.files[0].name; }
+  });
+
+  // Submit: package the answers into the same fields the main site's form uses
+  form.addEventListener('submit', function (e) {
+    var err = steps.contact.querySelector('.qq-err'); err.hidden = true;
+    var name = document.getElementById('full_name'), phone = document.getElementById('phone');
+    var digits = phone.value.replace(/\D/g, ''); if (digits.length === 11 && digits[0] === '1') digits = digits.slice(1);
+    if (!name.value.trim()) { e.preventDefault(); err.textContent = 'Please add your name.'; err.hidden = false; name.focus(); return; }
+    if (digits.length !== 10) { e.preventDefault(); err.textContent = 'Please enter a 10-digit phone number so we can text your quote.'; err.hidden = false; phone.focus(); return; }
+    if (photo.files && photo.files[0] && photo.files[0].size > 8 * 1024 * 1024) { e.preventDefault(); err.textContent = 'That photo is over 8 MB. Try a smaller one, or text it to (414) 388-6289.'; err.hidden = false; return; }
+    var cfg = WHAT[A.what] || { svc: 'Junk Removal', label: '' };
+    var p = priceNow();
+    set('load_size', A.size ? A.size + (p ? ' (' + p + ')' : '') : '');
+    set('estimated_price', p);
+    set('item_location', A.where.join(', '));
+    var notes = (document.getElementById('qq_notes').value || '').trim();
+    var lines = ['[Facebook quick quote]', 'Needs: ' + cfg.label + (A.detail ? ' – ' + A.detail : ''),
+      A.size ? 'Size: ' + A.size : '', A.where.length ? 'Where: ' + A.where.join(', ') : '', A.when ? 'When: ' + A.when : '',
+      p ? 'Ballpark shown: ' + p : 'Ballpark shown: priced per job', photo.files && photo.files.length ? 'Photo: attached' : 'Photo: none, ask them to text one',
+      notes ? 'Notes: ' + notes : ''];
+    set('job_description', lines.filter(Boolean).join('\n'));
+    var stamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    set('subject', 'New lead: ' + name.value.trim() + ' – ' + cfg.svc + ' – Facebook quick quote (' + stamp + ')');
+    var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Sending…';
+    meta('QuizSubmit', { service: cfg.label, value_shown: p || 'per job' });
+  });
+
+  show('what', false);
+})();</script>
+</body>
+</html>
