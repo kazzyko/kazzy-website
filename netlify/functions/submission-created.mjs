@@ -6,6 +6,7 @@
 // automation that watches for "KKLEAD" runs the shortcut right away.
 import { connectLambda, getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
+import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 
 const FORM = "milwaukee-quote-request";
 
@@ -33,20 +34,17 @@ export function daysAhead(bookingDate, now = new Date()) {
 //   2+ days ahead → day-before reminder (8 AM) is coming
 //   tomorrow      → only the 7 AM day-of reminder is coming (the day-before run has passed)
 //   same day      → no reminders; the crew texts when they're on the way
-export function buildText(data, now = new Date()) {
-  const name = firstName(data.full_name);
-  const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
+export function buildText(data, now = new Date(), settings = {}) {
+  const first = firstName(data.full_name);
   const status = String(data.booking_status || "");
   if (status.startsWith("Booked online:")) {
     const when = status.replace("Booked online:", "").trim();
     const d = daysAhead(data.booking_date, now);
-    const next = d === null ? "We'll keep you updated by text"
-      : d >= 2 ? "You'll receive a reminder the day before"
-      : d === 1 ? "You'll receive a reminder the morning of your appointment"
-      : "We'll text you when our crew is on the way";
-    return `${hi} Your booking for ${when} is confirmed. ${next}, and a team member will reach out if we need more details. Questions? Call or text this number.`;
+    // wording lives in netlify/lib/texts.mjs and can be edited in the crew app (Office → Texts)
+    const key = d === 0 ? "confirm_today" : d === 1 ? "confirm_tomorrow" : "confirm_ahead";
+    return { key, body: compose(key, { first, when }, settings) };
   }
-  return `${hi} Thanks for your request. We'll be in touch soon. If you have any questions in the meantime, just reply to this text.`;
+  return { key: "form_reply", body: compose("form_reply", { first }, settings) };
 }
 
 async function sendPing(data) {
@@ -105,8 +103,10 @@ export const handler = async (event) => {
   } catch (e) {
     console.log("Duplicate check skipped:", e.message);
   }
-  await store.setJSON(`${Date.now()}_${to}`, { to, body: buildText(data), created: new Date().toISOString() });
-  console.log("Queued text for number ending", to.slice(-4));
-  await sendPing(data);
+  const settings = await loadSettings(false);
+  const t = buildText(data, new Date(), settings);
+  const result = await queueOut({ to, body: t.body, kind: t.key, name: data.full_name, strong: false, settings });
+  console.log(`Text ${result} for number ending`, to.slice(-4));
+  if (result === "queued") await sendPing(data);
   return { statusCode: 200, body: "queued" };
 };

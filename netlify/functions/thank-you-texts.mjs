@@ -19,6 +19,7 @@
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
+import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 import { phoneOf, firstNameOf } from "./job-reminders.mjs";
 
 const TZ = "America/Chicago";
@@ -46,12 +47,11 @@ function addDays(date, n) {
 }
 
 // ---------- wording (owner-approved, Dec 1, 2026 evening). Evening texts say "today", morning texts "yesterday".
-export function buildThankYou(kind, ev, mode = "evening") {
-  const name = firstNameOf(ev);
-  const hi = name ? `Hi ${name}, it's Ben from Kazzy & Ko Hauling.` : "Hi, it's Ben from Kazzy & Ko Hauling.";
-  const when = mode === "morning" ? "yesterday" : "today";
-  if (kind === "THANKS") return `${hi} Thanks for choosing us ${when}, and thank you so much for the Google review! It really helps a small business like ours. If you ever need us again or know someone who does, we're just a text away. 🙏`;
-  return `${hi} Thanks for choosing us ${when}! If you haven't had a chance yet, a quick Google review would mean a lot: ${REVIEW_LINK} If you already left one, thank you so much, we really appreciate it! 🙏`;
+export function buildThankYou(kind, ev, mode = "evening", settings = {}) {
+  // wording lives in netlify/lib/texts.mjs and can be edited in the crew app (Office → Texts)
+  const key = kind === "THANKS" ? "thanks_review" : "thanks_ask";
+  const vars = { first: firstNameOf(ev), day_word: mode === "morning" ? "yesterday" : "today", review_link: REVIEW_LINK };
+  return { key, body: compose(key, vars, settings) };
 }
 
 // The marker line the check task writes: "Thank-you: ASK" / "Thank-you: THANKS" (others are ignored)
@@ -69,7 +69,7 @@ export function windowAt(now) {
 }
 
 // Pick the texts to send (pure, so it can be tested without Google)
-export function pickThankYous(mode, events, date) {
+export function pickThankYous(mode, events, date, settings = {}) {
   const out = [];
   for (const ev of events) {
     if (ev.status === "cancelled" || !ev.start?.dateTime || !ev.end?.dateTime) continue;
@@ -80,7 +80,8 @@ export function pickThankYous(mode, events, date) {
     const end = new Date(ev.end.dateTime);
     // The evening run only thanks jobs that ended before 7 PM; later ones wait for the morning
     if (mode === "evening" && (ymd(end) !== date || minuteOfDay(end) >= EVENING_CUTOFF_HOUR * 60)) continue;
-    out.push({ id: ev.id, to: phone.e164, kind, body: buildThankYou(kind, ev, mode) });
+    const t = buildThankYou(kind, ev, mode, settings);
+    out.push({ id: ev.id, to: phone.e164, kind, key: t.key, body: t.body, name: (String(ev.description || "").match(/^Name:\s*([^\n]+)/im) || [])[1] || String(ev.summary || "").split(/[-–—]/)[0].trim(), end: ev.end.dateTime });
   }
   return out;
 }
@@ -130,16 +131,16 @@ async function sendPing(text) {
 export default async () => {
   const win = windowAt(new Date());
   if (!win) return new Response("not thank-you time");
-  const picks = pickThankYous(win.mode, await eventsOn(win.date), win.date);
+  const settings = await loadSettings();
+  const picks = pickThankYous(win.mode, await eventsOn(win.date), win.date, settings);
   const sent = getStore({ name: "thank-you-texts", consistency: "strong" });
-  const queue = getStore({ name: "customer-texts", consistency: "strong" });
   let queued = 0;
   for (const p of picks) {
     const key = `thanks_${p.id}`;
     if (await sent.get(key)) continue;
-    await queue.setJSON(`${Date.now()}_${p.to}`, { to: p.to, body: p.body, created: new Date().toISOString() });
-    await sent.set(key, JSON.stringify({ at: new Date().toISOString(), kind: p.kind }));
-    queued++;
+    const result = await queueOut({ to: p.to, body: p.body, kind: p.key, name: p.name, settings });
+    await sent.set(key, JSON.stringify({ at: new Date().toISOString(), kind: p.kind, result }));
+    if (result === "queued") queued++;
     console.log(`Queued thank-you (${p.kind}) for number ending ${p.to.slice(-4)}`);
   }
   if (queued) {

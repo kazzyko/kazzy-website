@@ -129,6 +129,47 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 .login input{text-align:center;font-size:28px;letter-spacing:.4em;margin:14px 0 10px}
 .err{color:#b91c1c;font-size:13px;min-height:18px}
 .hide{display:none!important}
+
+/* ---------- Office (Dec 4, 2026) */
+.otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.otile{background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:8px;text-align:center}
+.otile b{display:block;font:800 22px 'Plus Jakarta Sans',sans-serif;color:#0f2557;line-height:1.1}.otile small{font-size:11px;color:#5b6b8c;font-weight:700}
+.ocard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:12px;color:#0f2557;min-height:64px}
+.ocard .ic{width:38px;height:38px;border-radius:10px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;flex:none;font-size:19px}
+.ocard b{display:block;font-size:15px}.ocard span{display:block;font-size:12px;color:#5b6b8c;margin-top:1px}
+.ocard .go{margin-left:auto;color:#93a4c3;font-size:20px;flex:none}
+.ocard.soon{opacity:.6}.ocard.soon .go{font-size:10px;font-weight:800;color:#a16207;background:#fef9c3;border-radius:9999px;padding:2px 7px}
+.back{display:flex;align-items:center;gap:6px;background:none;border:0;color:#1d4ed8;font-weight:800;font-size:14px;padding:4px 0;min-height:36px}
+.seg{display:flex;background:#e8eefa;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;border-radius:8px;min-height:36px;background:transparent;color:#334a75;font-weight:700;font-size:13px}
+.seg button.on{background:#fff;color:#1d4ed8;box-shadow:0 1px 3px rgba(15,37,87,.15)}
+.switch{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.switch .t{flex:1}.switch .t b{display:block;font-size:14px}.switch .t span{font-size:12px;color:#5b6b8c}
+.tg2{position:relative;width:48px;height:28px;flex:none}.tg2 input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer;min-height:0}
+.tg2 i{position:absolute;inset:0;border-radius:9999px;background:#cbd5e1;transition:background .15s}.tg2 i:after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tg2 input:checked+i{background:#16a34a}.tg2 input:checked+i:after{left:23px}
+.tg2.red input:checked+i{background:#dc2626}
+.banner{border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#fee2e2;color:#991b1b}
+.trow{padding:10px 12px;border-top:1px solid #eef3fb}.trow:first-child{border-top:0}
+.trow .top{display:flex;align-items:center;gap:6px;font-size:12px;color:#5b6b8c;font-weight:700}
+.trow .top b{color:#0f2557;font-size:13px}.trow .body{font-size:13px;color:#334a75;margin-top:4px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.trow .body.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.trow.skipped .body{text-decoration:line-through;color:#94a3b8}
+.st{font-size:10px;font-weight:800;border-radius:9999px;padding:2px 7px;white-space:nowrap}
+.st.sent{background:#dcfce7;color:#166534}.st.queued{background:#dbeafe;color:#1e40af}.st.held{background:#fee2e2;color:#991b1b}.st.off{background:#f1f5f9;color:#475569}
+.mini{border:1px solid #c9d7ef;background:#fff;color:#1d4ed8;border-radius:8px;min-height:32px;padding:0 10px;font-size:12px;font-weight:800;flex:none}
+.mini.red{color:#b91c1c}
+textarea{font:inherit;font-size:16px;color:#0f2557;border:1px solid #c9d7ef;border-radius:9px;padding:8px 10px;width:100%;min-height:130px;resize:vertical;line-height:1.4}
+textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{border:1px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:9999px;font-size:12px;font-weight:700;padding:3px 9px;min-height:30px}
+.preview{background:#e9f3ff;border-radius:14px 14px 14px 4px;padding:9px 11px;font-size:14px;line-height:1.4;color:#0f2557;white-space:pre-wrap;word-break:break-word}
+.hint{font-size:11px;color:#5b6b8c}
+.grp{font-size:11px;font-weight:800;letter-spacing:.05em;color:#5b6b8c;margin:6px 2px 0}
+.arow{padding:10px 12px;border-top:1px solid #eef3fb}.arow:first-child{border-top:0}
+.arow b{font-size:14px;color:#0f2557}.arow .w{font-size:11px;font-weight:800;color:#1d4ed8;margin-top:1px}.arow p{margin:3px 0 0;font-size:12.5px;color:#334a75;line-height:1.4}
+.arow a{display:inline-block;margin-top:5px;font-size:12px;font-weight:800;color:#1d4ed8}
+.drow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #eef3fb;color:#0f2557;text-decoration:none}.drow:first-child{border-top:0}
+.drow b{font-size:14px;display:block}.drow span{font-size:12px;color:#5b6b8c}.drow .k{margin-left:auto;font-size:10px;font-weight:800;color:#5b6b8c;background:#f1f5f9;border-radius:9999px;padding:2px 7px;flex:none}
 </style>
 </head>
 <body>
@@ -188,7 +229,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
   // ---------------- state
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var S = {
-    auth: null, tab: 'book', by: store('kk-by') || 'Ben', toast: '', overlay: null, phase: 'greet', tool: 'prices', checks: {},
+    auth: null, tab: 'book', by: store('kk-by') || 'Ben', toast: '', overlay: null, phase: 'greet', tool: 'prices', checks: {}, o: { page: 'home', ttab: 'next', atab: 'auto', drafts: {}, edit: null, logQ: '', logLimit: 30, openLog: null },
     day: today, month: new Date(today.getFullYear(), today.getMonth(), 1), slots: [], slotsMsg: 'Loading times…', minutes: 120, onsite: 'about 2 hours', slot: null,
     f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
     est: null, counts: {}, curb: false, sendText: true, estVisit: false, noTexts: false, booking: false,
@@ -353,6 +394,108 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
         '<button class="ib p" data-a="leadbook" data-v="' + esc(l.id) + '">' + ICON.book + 'Book</button><button class="ib mute" data-a="leaddone" data-v="' + esc(l.id) + '">' + ICON.done + 'Done</button></div></div>';
     }).join('');
   }
+
+  // ---------------- Office (owner request, Dec 4, 2026): home, texts, automations & documents
+  var SAMPLE = { first: 'Sarah', when: 'Fri, Dec 5, 9–10 AM', day: 'Friday, Dec 5', arrival: 'an arrival window of 9–10 AM', time: '8 AM', window: '9–10 AM', eta: 'in about 15 minutes', day_word: 'today', review_link: 'https://g.page/r/CbPPnDLqTttWEAE/review' };
+  function fillT(text, vars) {
+    var out = String(text);
+    if (!vars.first) out = out.replace(/ ?\{first\}/g, '');
+    out = out.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? String(vars[k]) : m; });
+    return out.replace(/[ \t]{2,}/g, ' ').replace(/ ([,.!?])/g, '$1').trim();
+  }
+  function segs(t) { var n = t.length, uni = /[^\x00-\x7F]/.test(t); var per = uni ? 67 : 153; return n <= (uni ? 70 : 160) ? 1 : Math.ceil(n / per); }
+  function ago(iso) {
+    if (!iso) return ''; var d = new Date(iso), now = new Date(), m = Math.round((now - d) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    var same = d.toDateString() === now.toDateString(), y = new Date(now); y.setDate(y.getDate() - 1);
+    var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (same) return 'Today ' + t; if (d.toDateString() === y.toDateString()) return 'Yesterday ' + t;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + t;
+  }
+  function confirmBack(k) { return window.confirm('Put “' + ((tplByKey(k) || {}).label || 'this text') + '” back to the original wording?'); }
+  function loadOffice() { api('office').then(function (d) { if (d._status === 200) { S.o.home = d; render(); } }); }
+  function loadTexts(part) {
+    if (!part || part === 'state') api('texts/state').then(function (d) { if (d._status === 200) { S.o.ts = d; render(); } });
+    if (!part || part === 'next') api('texts/upcoming').then(function (d) { if (d._status === 200) { S.o.next = d; render(); } else { S.o.next = { items: [], error: d.error || 'Couldn’t load.' }; render(); } });
+    if (!part || part === 'log') api('texts/log?limit=' + S.o.logLimit + (S.o.logQ ? '&q=' + encodeURIComponent(S.o.logQ) : '')).then(function (d) { if (d._status === 200) { S.o.log = d; render(); } });
+  }
+  function tplByKey(k) { return ((S.o.ts || {}).templates || []).filter(function (t) { return t.key === k; })[0]; }
+  function sw(id, on, act, val, red) { return '<label class="tg2' + (red ? ' red' : '') + '"><input type="checkbox" id="' + id + '" data-a="' + act + '" data-v="' + esc(val || '') + '"' + (on ? ' checked' : '') + '><i></i></label>'; }
+  function officeView() {
+    var o = S.o, h = o.home;
+    if (o.page === 'texts') return textsView();
+    if (o.page === 'auto') return autoView();
+    var next = o.next ? o.next.items.filter(function (i) { return !i.skipped && i.at.indexOf('Today') === 0; }).length : '…';
+    var card = function (page, icon, title, sub, soon) { return '<button class="ocard' + (soon ? ' soon' : '') + '" data-a="opage" data-v="' + page + '"><span class="ic">' + icon + '</span><span><b>' + title + '</b><span>' + sub + '</span></span><span class="go">' + (soon ? 'SOON' : '›') + '</span></button>'; };
+    return (h && h.paused ? '<div class="banner">All automatic texts are paused. Turn them back on in Texts.</div>' : '') +
+      '<div class="otiles"><div class="otile"><b>' + (h ? h.jobsToday : '…') + '</b><small>jobs today</small></div><div class="otile"><b>' + next + '</b><small>auto texts today</small></div><div class="otile"><b style="' + (h && h.callbacks ? 'color:#b91c1c' : '') + '">' + (h ? h.callbacks : '…') + '</b><small>callbacks</small></div></div>' +
+      card('texts', '💬', 'Texts', 'Upcoming, sent log, and edit every automatic text') +
+      card('auto', '⚙️', 'Automations & documents', 'What runs on its own, plus every report and doc') +
+      card('money', '💵', 'Money', 'Weekly profit split, revenue and expenses', true) +
+      card('customers', '📍', 'Customers & map', 'Every customer, their history, and a map', true) +
+      card('leads', '📈', 'Leads & traffic', 'Where leads come from, website visits and Google rankings', true);
+  }
+  function textsView() {
+    var o = S.o, ts = o.ts;
+    var head = '<button class="back" data-a="opage" data-v="home">‹ Office</button>' +
+      '<section class="card switch"><div class="t"><b>' + (ts && ts.paused ? 'Automatic texts are PAUSED' : 'Automatic texts are on') + '</b><span>' + (ts && ts.paused ? 'Nothing goes out until you turn this back on. “On my way” is paused too.' : 'Pause for holidays or bad weather. Nothing is lost; texts due while paused are skipped.') + '</span></div>' + sw('o-pause', ts && ts.paused, 'opause', '', true) + '</section>' +
+      '<div class="seg">' + [['next', 'Up next'], ['log', 'Sent'], ['tpl', 'Wording']].map(function (x) { return '<button data-a="otab" data-v="' + x[0] + '" class="' + (o.ttab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (o.ttab === 'next') {
+      var n = o.next;
+      if (!n) return head + '<div class="empty">Loading…</div>';
+      if (n.error) return head + '<div class="empty">' + esc(n.error) + '</div>';
+      var body = n.items.length ? n.items.map(function (i) {
+        var off = n.paused ? 'Paused' : n.off[i.kind] ? 'Turned off' : '';
+        return '<div class="trow' + (i.skipped ? ' skipped' : '') + '"><div class="top"><b>' + esc(i.at) + '</b><span>· ' + esc(i.label) + '</span><span class="sp"></span>' +
+          (off ? '<span class="st held">' + off + '</span>' : '') +
+          '<button class="mini' + (i.skipped ? '' : ' red') + '" data-a="oskip" data-v="' + esc(i.store + '|' + i.skipKey + '|' + (i.skipped ? '0' : '1')) + '">' + (i.skipped ? 'Undo skip' : 'Skip') + '</button></div>' +
+          '<div class="top" style="margin-top:2px">' + esc(i.name || 'Customer') + ' · ···' + esc(i.last4) + '</div><div class="body clip">' + esc(i.body) + '</div></div>';
+      }).join('') : '<div class="empty">No automatic texts due in the next 2 days.<br><small>Thank-you texts show up here after the 6:30 PM job check.</small></div>';
+      return head + '<section class="card">' + body + '</section><div class="hint" style="text-align:center">Booking confirmations and “On my way” go out instantly, so they show in Sent.</div>';
+    }
+    if (o.ttab === 'log') {
+      var L = o.log;
+      var search = '<div style="display:flex;gap:6px"><input id="o-logq" placeholder="Search name, number or words" value="' + esc(o.logQ) + '" style="flex:1"><button class="btn2" data-a="ologq">Search</button></div>';
+      if (!L) return head + search + '<div class="empty">Loading…</div>';
+      var rows = L.items.length ? L.items.map(function (r) {
+        var st = r.status === 'sent' ? ['sent', 'Sent'] : r.status === 'held' ? ['held', 'Not sent'] : ['queued', 'Waiting for phone'];
+        var open = o.openLog === r.id;
+        return '<div class="trow" data-a="olog" data-v="' + esc(r.id) + '"><div class="top"><span class="st ' + st[0] + '">' + st[1] + '</span><b>' + esc(r.name || 'Customer') + '</b><span>···' + esc(r.last4) + '</span><span class="sp"></span><span>' + esc(ago(r.at)) + '</span></div>' +
+          '<div class="top" style="margin-top:2px">' + esc(r.label) + (r.why ? ' · ' + esc(r.why) : '') + '</div><div class="body' + (open ? '' : ' clip') + '">' + esc(r.body) + '</div></div>';
+      }).join('') : '<div class="empty">' + (o.logQ ? 'Nothing matches “' + esc(o.logQ) + '”.' : 'No texts logged yet. Every automatic text from today on shows up here.') + '</div>';
+      var more = L.items.length >= o.logLimit ? '<button class="btn2" data-a="ologmore" style="width:100%">Show more</button>' : '';
+      return head + search + '<section class="card">' + rows + '</section>' + more + '<div class="hint" style="text-align:center">' + L.total + ' text' + (L.total === 1 ? '' : 's') + ' in the full log. Tap a text to see all of it.</div>';
+    }
+    // Wording
+    if (!ts) return head + '<div class="empty">Loading…</div>';
+    return head + '<div class="hint">Edits go live the moment you save. No website update needed. Tap a placeholder to drop it in; it fills in for each customer.</div>' +
+      ts.templates.map(function (t) {
+        var editing = o.edit === t.key, draft = o.drafts[t.key] != null ? o.drafts[t.key] : t.text;
+        var top = '<div class="switch" style="padding:10px 12px 6px"><div class="t"><b>' + esc(t.label) + (t.custom ? ' <span class="st queued">Edited</span>' : '') + '</b><span>' + esc(t.when) + '</span></div>' + sw('o-on-' + t.key, !t.off, 'otoggle', t.key) + '</div>';
+        if (!editing) return '<section class="card">' + top + '<div style="padding:0 12px 10px"><div class="preview">' + esc(fillT(t.text, Object.assign({}, SAMPLE, { sender: S.by }))) + '</div><div style="display:flex;gap:6px;margin-top:8px"><span class="hint" style="flex:1;align-self:center">' + (t.off ? 'Turned off: this text won’t go out.' : 'Preview with a sample customer') + '</span><button class="mini" data-a="oedit" data-v="' + t.key + '">Edit wording</button></div></div></section>';
+        var prev = fillT(draft, Object.assign({}, SAMPLE, { sender: S.by })), bad = (draft.match(/\{(\w+)\}/g) || []).filter(function (m) { return !ts.varHelp[m.slice(1, -1)]; });
+        return '<section class="card">' + top + '<div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:8px">' +
+          '<textarea id="tpl-' + t.key + '" data-t="' + t.key + '">' + esc(draft) + '</textarea>' +
+          '<div class="chips">' + t.vars.map(function (v) { return '<button data-a="oins" data-v="' + t.key + '|' + v + '" title="' + esc(ts.varHelp[v]) + '">{' + v + '}</button>'; }).join('') + '</div>' +
+          '<div class="hint">' + t.vars.map(function (v) { return '<b>{' + v + '}</b> = ' + esc(ts.varHelp[v]); }).join(' · ') + '</div>' +
+          (bad.length ? '<div class="banner">Unknown placeholder ' + esc(bad.join(', ')) + '. Use only the ones above.</div>' : '') +
+          '<div class="grp">PREVIEW · ' + prev.length + ' characters · ' + segs(prev) + ' text' + (segs(prev) > 1 ? 's' : '') + '</div><div class="preview">' + esc(prev) + '</div>' +
+          '<div style="display:flex;gap:6px"><button class="btn2" data-a="ocancel" data-v="' + t.key + '">Cancel</button>' + (t.custom ? '<button class="btn2" data-a="oreset" data-v="' + t.key + '">Back to original</button>' : '') + '<span class="sp"></span><button class="btnp" data-a="osave" data-v="' + t.key + '"' + (bad.length ? ' disabled' : '') + '>Save</button></div>' +
+          (t.history.length ? '<div class="grp">EARLIER VERSIONS</div>' + t.history.map(function (hst, i) { return '<div class="trow" style="padding:8px 0"><div class="top"><span>' + esc(ago(hst.at)) + (hst.by ? ' · changed by ' + esc(hst.by) : '') + '</span><span class="sp"></span><button class="mini" data-a="ouse" data-v="' + t.key + '|' + i + '">Use this</button></div><div class="body clip">' + esc(hst.text) + '</div></div>'; }).join('') : '') +
+          '</div></section>';
+      }).join('');
+  }
+  function autoView() {
+    var h = S.o.home, head = '<button class="back" data-a="opage" data-v="home">‹ Office</button>';
+    if (!h) return head + '<div class="empty">Loading…</div>';
+    var groups = function (list, row) { var g = {}, order = []; list.forEach(function (x) { if (!g[x.group]) { g[x.group] = []; order.push(x.group); } g[x.group].push(x); }); return order.map(function (k) { return '<div class="grp">' + esc(k.toUpperCase()) + '</div><section class="card">' + g[k].map(row).join('') + '</section>'; }).join(''); };
+    var kind = { sheet: 'SHEET', design: 'DESIGN' };
+    return head + '<div class="seg">' + [['auto', 'Automations'], ['docs', 'Documents']].map(function (x) { return '<button data-a="oatab" data-v="' + x[0] + '" class="' + (S.o.atab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (S.o.atab === 'auto'
+        ? '<div class="hint">Website texts can be edited in Texts. To change what a Claude task does, ask Claude.</div>' + groups(h.automations, function (a) { return '<div class="arow"><b>' + esc(a.name) + '</b><div class="w">' + esc(a.when) + '</div><p>' + esc(a.what) + '</p>' + (a.edit ? '<a href="#" data-a="opage" data-v="texts">Edit in Texts ›</a>' : '') + (a.link ? '<a href="' + esc(a.link) + '" target="_blank" rel="noopener">' + esc(a.linkText || 'Open') + ' ›</a>' : '') + '</div>'; })
+        : '<div class="hint">Opens in Claude (sign in with the business account).</div>' + groups(h.docs, function (d) { return d.url ? '<a class="drow" href="' + esc(d.url) + '" target="_blank" rel="noopener"><span><b>' + esc(d.title) + '</b>' + (d.note ? '<span>' + esc(d.note) + '</span>' : '') + '</span><span class="k">' + (kind[d.kind] || 'DOC') + '</span></a>' : '<div class="drow"><span><b>' + esc(d.title) + '</b><span>' + esc(d.note || '') + '</span></span></div>'; }));
+  }
+
   function bookBar() {
     var when = S.slot ? DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate() + ', ' + (S.slots.filter(function (t) { return t.id === S.slot; })[0] || {}).label : 'Pick a time above';
     return '<div class="bar"><div class="in"><div class="txt"><b>' + esc(when) + '</b><span>' + esc(S.est ? '$' + S.est.price + ' · ' + S.est.tier : 'No estimate yet') + '</span></div>' +
@@ -360,7 +503,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
   }
   function navView() {
     var n = S.jobs.filter(function (j) { return j.date === S.jobsToday; }).length, w = S.leads.length;
-    return '<nav>' + [['book', 'Book', ''], ['jobs', 'Jobs', S.loadedJobs ? n + ' today' : ''], ['leads', 'Callbacks', w ? w + ' waiting' : '']].map(function (t) {
+    return '<nav>' + [['book', 'Book', ''], ['jobs', 'Jobs', S.loadedJobs ? n + ' today' : ''], ['leads', 'Callbacks', w ? w + ' waiting' : ''], ['office', 'Office', S.o.home && S.o.home.paused ? 'texts paused' : '']].map(function (t) {
       return '<button data-a="tab" data-v="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><small class="' + (t[0] === 'leads' && w ? 'red' : '') + '">' + t[2] + '</small></button>'; }).join('') + '</nav>';
   }
   function overlayView() {
@@ -407,11 +550,13 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
   function render() {
     var app = $('#app');
     if (S.auth === null) { app.innerHTML = ''; return; }
-    var ae = document.activeElement; focusId = ae && ae.id && ae.tagName === 'INPUT' ? ae.id : null; caret = focusId ? ae.selectionStart : null;
+    var ae = document.activeElement; focusId = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae.id : null; caret = focusId ? ae.selectionStart : null;
     if (!S.auth) { app.innerHTML = loginView(); var p = $('#pin'); if (p) p.focus(); return; }
-    var title = S.tab === 'book' ? 'Phone Booking' : S.tab === 'jobs' ? 'Jobs' : 'Callbacks';
-    app.innerHTML = header(title) + '<main><div class="wrap">' + (S.tab === 'book' ? bookView() : S.tab === 'jobs' ? jobsView() : leadsView()) + '</div></main>' +
+    var title = S.tab === 'book' ? 'Phone Booking' : S.tab === 'jobs' ? 'Jobs' : S.tab === 'office' ? 'Office' : 'Callbacks';
+    var mainEl = $('main'), keep = mainEl && S.lastView === S.tab + S.o.page ? mainEl.scrollTop : 0; S.lastView = S.tab + S.o.page;
+    app.innerHTML = header(title) + '<main><div class="wrap">' + (S.tab === 'book' ? bookView() : S.tab === 'jobs' ? jobsView() : S.tab === 'office' ? officeView() : leadsView()) + '</div></main>' +
       (S.tab === 'book' ? bookBar() : '') + navView() + overlayView() + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    if (keep) $('main').scrollTop = keep;
     if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
     renderSug();
   }
@@ -443,7 +588,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
         api('login', { pin: pin }).then(function (d) { if (d._status === 200) { S.auth = true; render(); loadSlots(); loadJobs(); loadLeads(); } else { var er = $('#perr'); if (er) er.textContent = d.error || 'Wrong PIN.'; } });
         return;
       case 'by': S.by = v; store('kk-by', v); break;
-      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); break;
+      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
@@ -483,12 +628,46 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
         reset(); S.f.name = l.name; S.f.phone = prettyPhone(l.phone); S.f.heard = HEARD.indexOf(l.heard) >= 0 ? l.heard : ''; S.f.items = l.what || '';
         if (l.service && ['Junk Removal', 'Property Cleanout', 'Light Demolition'].indexOf(l.service) >= 0) S.f.svc = l.service;
         S.tab = 'book'; render(); loadSlots(); return;
+      case 'opage':
+        e.preventDefault();
+        if (['money', 'customers', 'leads'].indexOf(v) >= 0) { toast('Coming in the next update.'); return; }
+        S.o.page = v; S.o.edit = null;
+        if (v === 'texts') loadTexts(); if (v === 'auto' || v === 'home') loadOffice();
+        break;
+      case 'otab': S.o.ttab = v; if (v === 'log') loadTexts('log'); if (v === 'next') loadTexts('next'); if (v === 'tpl' && !S.o.ts) loadTexts('state'); break;
+      case 'oatab': S.o.atab = v; break;
+      case 'oskip':
+        var sp = v.split('|'), it = S.o.next.items.filter(function (x) { return x.skipKey === sp[1]; })[0];
+        if (it) it.skipped = sp[2] === '1';
+        api('texts/skip', { store: sp[0], key: sp[1], skip: sp[2] === '1', by: S.by }).then(function (d) { if (d._status !== 200) { toast(d.error || 'Couldn’t skip.'); loadTexts('next'); } else toast(sp[2] === '1' ? 'Skipped. That text won’t go out.' : 'Back on. It will go out as planned.'); });
+        break;
+      case 'olog': S.o.openLog = S.o.openLog === v ? null : v; break;
+      case 'ologq': var q = $('#o-logq'); S.o.logQ = q ? q.value.trim() : ''; S.o.logLimit = 30; S.o.log = null; loadTexts('log'); break;
+      case 'ologmore': S.o.logLimit += 30; loadTexts('log'); return;
+      case 'oedit': S.o.edit = v; S.o.drafts[v] = null; break;
+      case 'ocancel': S.o.edit = null; S.o.drafts[v] = null; break;
+      case 'oins':
+        var pp = v.split('|'), ta = document.getElementById('tpl-' + pp[0]), ins = '{' + pp[1] + '}';
+        var cur = S.o.drafts[pp[0]] != null ? S.o.drafts[pp[0]] : tplByKey(pp[0]).text, at = ta ? ta.selectionStart : cur.length;
+        S.o.drafts[pp[0]] = cur.slice(0, at) + ins + cur.slice(ta ? ta.selectionEnd : at);
+        render(); var ta2 = document.getElementById('tpl-' + pp[0]); if (ta2) { ta2.focus(); ta2.setSelectionRange(at + ins.length, at + ins.length); }
+        return;
+      case 'ouse': var uu = v.split('|'); S.o.drafts[uu[0]] = tplByKey(uu[0]).history[Number(uu[1])].text; break;
+      case 'osave': case 'oreset':
+        var tk = v, txt = a === 'oreset' ? null : (S.o.drafts[tk] != null ? S.o.drafts[tk] : tplByKey(tk).text);
+        if (a === 'oreset' && !confirmBack(tk)) return;
+        api('texts/template', { key: tk, text: txt, by: S.by }).then(function (d) {
+          if (d._status === 200) { S.o.ts = d; S.o.edit = null; S.o.drafts[tk] = null; toast(a === 'oreset' ? 'Back to the original wording. Live now.' : 'Saved. The new wording is live now.'); loadTexts('next'); }
+          else toast(d.error || 'Couldn’t save.');
+        });
+        return;
       case 'leaddone': S.leads = S.leads.filter(function (x) { return x.id !== v; }); api('lead-done', { id: v }); break;
       default: return;
     }
     render();
   });
   document.addEventListener('input', function (e) {
+    if (e.target.getAttribute && e.target.getAttribute('data-t')) { S.o.drafts[e.target.getAttribute('data-t')] = e.target.value; render(); return; }
     var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
     if (f === 'addr') { onAddr(e.target.value); return; }
     S.f[f] = e.target.value;
@@ -499,6 +678,14 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
     if (f === 'heard') { S.f.heard = t.value; return; }
     if (f === 'zip') return;
     if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; if (k === 'estVisit') { S.slot = null; render(); loadSlots(); } else render(); }
+    else if (a === 'opause') {
+      var pz = t.checked;
+      api('texts/pause', { paused: pz }).then(function (d) { if (d._status === 200) { S.o.ts = d; if (S.o.home) S.o.home.paused = d.paused; toast(pz ? 'All automatic texts are paused.' : 'Automatic texts are back on.'); loadTexts('next'); } else { toast(d.error || 'Couldn’t change it.'); render(); } });
+    }
+    else if (a === 'otoggle') {
+      var key = t.getAttribute('data-v'), on = t.checked;
+      api('texts/toggle', { key: key, off: !on }).then(function (d) { if (d._status === 200) { S.o.ts = d; toast((tplByKey(key) || {}).label + (on ? ' turned on.' : ' turned off. It won’t go out.')); loadTexts('next'); } else { toast(d.error || 'Couldn’t change it.'); render(); } });
+    }
     else if (a === 'check') { S.checks[t.getAttribute('data-v')] = t.checked; render(); }
     else if (a === 'curb') { S.curb = t.checked; render(); }
     else if (a === 'jump') { var j = S.jobs.filter(function (x) { return x.id === t.value; })[0]; if (j) { S.jobDay = j.date; S.focus = j.id; render(); } }
@@ -513,7 +700,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
       if (!S.verified && S.f.addr.trim() !== slotAddr) { slotAddr = S.f.addr.trim(); loadSlots(); }
     }, 300);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); if (S.tab === 'office') { loadOffice(); if (S.o.page === 'texts') loadTexts(); } } });
   boot();
 })();
 </script>

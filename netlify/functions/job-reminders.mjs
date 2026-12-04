@@ -15,6 +15,7 @@
 import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
+import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 
 const TZ = "America/Chicago";
 const LAKE_COLORS = new Set(["7", "9"]);
@@ -86,7 +87,7 @@ export function firstNameOf(ev) {
   return fix(words[0].replace(/\.$/, ""));
 }
 
-export function buildReminder(mode, ev, date, firstOfDay = false) {
+export function buildReminder(mode, ev, date, firstOfDay = false, settings = {}) {
   const name = firstNameOf(ev);
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
   // The day's first job gets a set arrival time (the start of its window), not a window.
@@ -96,20 +97,20 @@ export function buildReminder(mode, ev, date, firstOfDay = false) {
   // The calendar event still covers the whole job; customers only hear when we'll arrive.
   const arrivalEnd = new Date(start.getTime() + Math.min(end - start, 60 * 60000));
   const when = exact ? windowLabel(start, start) : windowLabel(start, arrivalEnd);
+  const first = name;
+  // wording lives in netlify/lib/texts.mjs and can be edited in the crew app (Office → Texts)
   if (mode === "evening") {
-    const hi = name ? `Hi ${name}, this is Ben with Kazzy & Ko Hauling.` : "Hi, this is Ben with Kazzy & Ko Hauling.";
-    const at = exact ? `with an arrival time of ${when}` : `with an arrival window of ${when}`;
-    return `${hi} Reminder: we're scheduled for tomorrow, ${dayLabel(date)}, ${at}. Reply here if you need to reschedule.`;
+    const arrival = exact ? `an arrival time of ${when}` : `an arrival window of ${when}`;
+    return { key: "remind_day_before", body: compose("remind_day_before", { first, day: dayLabel(date), arrival }, settings) };
   }
-  // Day-of wording set by the owner (Dec 1, 2026)
-  const hi = name ? `Good morning ${name}, this is the Kazzy & Ko Hauling team.` : "Good morning, this is the Kazzy & Ko Hauling team.";
-  // First job of the day: set arrival time, no ETA promise (owner, Dec 1)
-  if (exact) return `${hi} We're preparing to dispatch, and your crew is scheduled to arrive at ${when} today. Reply here if anything has changed.`;
-  return `${hi} We're preparing to dispatch and have you scheduled today with an arrival window of ${when}. Your crew will text you when they're en route with an exact ETA. Reply here if anything has changed.`;
+  if (exact) return { key: "remind_morning_first", body: compose("remind_morning_first", { first, time: when }, settings) };
+  return { key: "remind_morning", body: compose("remind_morning", { first, window: when }, settings) };
 }
 
+const name0 = (ev) => { const m = String(ev.description || "").match(/^Name:\s*([^\n]+)/im); return m ? m[1].trim() : String(ev.summary || "").split(/[-–—]/)[0].trim(); };
+
 // Decide which events get which reminder (pure, so it can be tested without Google)
-export function pickReminders(mode, events, date, now = new Date()) {
+export function pickReminders(mode, events, date, now = new Date(), settings = {}) {
   const out = [];
   // Customer jobs that day: timed, not cancelled, not lake jobs, with a customer phone
   const jobs = events.filter((ev) => ev.status !== "cancelled" && ev.start?.dateTime && ev.end?.dateTime
@@ -122,7 +123,8 @@ export function pickReminders(mode, events, date, now = new Date()) {
     const phone = phoneOf(ev);
     if (mode === "morning" && minuteOf(start) < MORNING_MIN_START_MINUTE) continue;
     if (mode === "evening" && ev.created && now - new Date(ev.created) < FRESH_BOOKING_HOURS * 3600000) continue;
-    out.push({ id: ev.id, to: phone.e164, body: buildReminder(mode, ev, date, start.getTime() === firstStart) });
+    const r = buildReminder(mode, ev, date, start.getTime() === firstStart, settings);
+    out.push({ id: ev.id, to: phone.e164, body: r.body, kind: r.key, name: name0(ev), start: ev.start.dateTime });
   }
   return out;
 }
@@ -176,16 +178,16 @@ export default async () => {
   if (!mode) return new Response("not reminder time");
   const date = mode === "evening" ? addDays(today, 1) : today;
 
-  const picks = pickReminders(mode, await eventsOn(date), date, now);
+  const settings = await loadSettings();
+  const picks = pickReminders(mode, await eventsOn(date), date, now, settings);
   const sent = getStore({ name: "job-reminders", consistency: "strong" });
-  const queue = getStore({ name: "customer-texts", consistency: "strong" });
   let queued = 0;
   for (const p of picks) {
     const key = `${date}_${mode}_${p.id}`;
     if (await sent.get(key)) continue;
-    await queue.setJSON(`${Date.now()}_${p.to}`, { to: p.to, body: p.body, created: new Date().toISOString() });
-    await sent.set(key, new Date().toISOString());
-    queued++;
+    const result = await queueOut({ to: p.to, body: p.body, kind: p.kind, name: p.name, settings });
+    await sent.set(key, result === "queued" ? new Date().toISOString() : `held ${new Date().toISOString()}`);
+    if (result === "queued") queued++;
     console.log(`Queued ${mode} reminder for number ending ${p.to.slice(-4)}`);
   }
   if (queued) {

@@ -10,13 +10,21 @@ export default async (req) => {
   const store = getStore({ name: "customer-texts", consistency: "strong" });
   const { blobs } = await store.list();
   const keys = blobs.map((b) => b.key).sort();
+  const log = getStore({ name: "texts-log", consistency: "strong" });
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const out = [];
   for (const k of keys) {
     const item = await store.get(k, { type: "json" });
     await store.delete(k);
     // Skip anything older than a day so a phone that was off for a while doesn't send stale texts
-    if (item && Number(k.split("_")[0]) > dayAgo) out.push({ to: item.to, body: item.body });
+    if (item && Number(k.split("_")[0]) > dayAgo) {
+      out.push({ to: item.to, body: item.body });
+      // Mark it sent in the crew app's text log (Office → Texts → Sent)
+      try {
+        const rec = await log.get(k, { type: "json" });
+        if (rec) await log.setJSON(k, { ...rec, status: "sent", sentAt: new Date().toISOString() });
+      } catch (e) { console.log("Log update failed:", e.message); }
+    }
   }
   return new Response(JSON.stringify(out), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 };

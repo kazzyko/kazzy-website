@@ -20,6 +20,8 @@ import { TZ, at, account, token, dayBlocks, dayLabel, hm, minOf, jobMinutes, sta
   windowText, arrivalMinutes, onsiteText, todayChicago } from "./booking.mjs";
 import { buildText } from "./submission-created.mjs";
 import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
+import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
+import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog } from "../lib/office.mjs";
 
 const COOKIE = "kkcrew";
 const CREW_HOURS = { lastStart: "20:00" }; // phone bookings can start as late as 8 PM (8–9 PM arrival); the website stops at 6 PM
@@ -65,16 +67,17 @@ function e164(raw) {
   if (d.length === 11 && d[0] === "1") d = d.slice(1);
   return d.length === 10 ? "+1" + d : null;
 }
-async function queueText(to, body, pingText) {
-  const store = getStore({ name: "customer-texts", consistency: "strong" });
-  await store.setJSON(`${Date.now()}_${to}`, { to, body, created: new Date().toISOString() });
+async function queueText(to, body, pingText, kind, name) {
+  const result = await queueOut({ to, body, kind, name });
+  if (result !== "queued") return result;
   const pass = process.env.GMAIL_APP_PASSWORD, toAddr = process.env.PING_TO;
-  if (!pass || !toAddr) return;
+  if (!pass || !toAddr) return result;
   const user = process.env.GMAIL_USER || "kazzykohauling@gmail.com";
   try {
     const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
     await mail.sendMail({ from: user, to: toAddr, subject: "KKLEAD", text: `KKLEAD ${pingText}`.replace(/[–—]/g, "-").slice(0, 150) });
   } catch (e) { console.log("Ping failed:", e.message); }
+  return result;
 }
 
 // ---------- calendar
@@ -204,7 +207,8 @@ export default async (req) => {
       const when = `${dayLabel(date)}, arrival ${arrival}`;
       let texted = false;
       if (b.sendText && !b.noTexts) {
-        await queueText(e164(phone), buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }), `Phone booking: ${name.split(/\s+/)[0]} ${when}`);
+        const t = buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }, new Date(), await loadSettings());
+        await queueText(e164(phone), t.body, `Phone booking: ${name.split(/\s+/)[0]} ${when}`, t.key, name);
         texted = true;
       }
       return json({ ok: true, when, texted });
@@ -231,11 +235,12 @@ export default async (req) => {
       if (!r.ok) return json({ error: "Couldn't find that job." }, 404);
       const ev = await r.json(), phone = phoneOf(ev);
       if (!phone) return json({ error: "That job has no customer phone number." }, 400);
-      const first = firstNameOf(ev), hi = first ? `Hi ${first}, this is ${by} with Kazzy & Ko Hauling.` : `Hi, this is ${by} with Kazzy & Ko Hauling.`;
+      const first = firstNameOf(ev);
       const mins = parseInt(eta, 10);
       if (!/^now$/i.test(eta) && !(mins >= 1 && mins <= 180)) return json({ error: "Pick a time, 1 to 180 minutes." }, 400);
       const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in about ${mins} minute${mins === 1 ? "" : "s"}`;
-      await queueText(phone.e164, `${hi} Our crew is on the way and should arrive ${arrive}. See you soon!`, `On my way: ${first || "customer"}`);
+      const sentAs = await queueText(phone.e164, compose("omw", { first, sender: by, eta: arrive }, await loadSettings()), `On my way: ${first || "customer"}`, "omw", fullNameOf(ev));
+      if (sentAs === "held") return json({ error: "Not sent: automatic texts are paused or this text is turned off (Office → Texts)." }, 409);
       await getStore({ name: "crew-omw", consistency: "strong" }).setJSON(ev.id, { at: new Date().toISOString(), eta });
       return json({ ok: true });
     }
@@ -262,6 +267,29 @@ export default async (req) => {
       const k = clean(b.id, 100), l = await store.get(k, { type: "json" });
       if (l) await store.setJSON(k, { ...l, done: new Date().toISOString() });
       return json({ ok: true });
+    }
+
+    // ---------- Office (owner request, Dec 4, 2026): home, texts, automations & documents
+    const reply = (r) => json(r.body, r.status);
+    if (route === "office" && req.method === "GET") {
+      const today = todayChicago();
+      const events = await listEvents(await token(acct), today, 1);
+      const jobsToday = events.filter((ev) => ev.status !== "cancelled" && ev.start?.dateTime && !LAKE_COLORS.has(String(ev.colorId || "")) && (phoneOf(ev) || ev.location)).length;
+      const leadStore = getStore({ name: "crew-leads", consistency: "strong" });
+      let callbacks = 0;
+      for (const bl of (await leadStore.list()).blobs) { const l = await leadStore.get(bl.key, { type: "json" }); if (l && !l.done) callbacks++; }
+      const s = await loadSettings();
+      return json({ today, jobsToday, callbacks, paused: !!s.paused, automations: AUTOMATIONS, docs: DOCS });
+    }
+    if (route === "texts/state" && req.method === "GET") return json(await textsState());
+    if (route === "texts/template" && req.method === "POST") return reply(await saveTemplate(await req.json().catch(() => ({}))));
+    if (route === "texts/toggle" && req.method === "POST") return reply(await toggleTemplate(await req.json().catch(() => ({}))));
+    if (route === "texts/pause" && req.method === "POST") return reply(await setPaused(await req.json().catch(() => ({}))));
+    if (route === "texts/skip" && req.method === "POST") return reply(await skipText(await req.json().catch(() => ({}))));
+    if (route === "texts/log" && req.method === "GET") return json(await textLog(url.searchParams.get("q") || "", Math.min(100, Number(url.searchParams.get("limit")) || 30)));
+    if (route === "texts/upcoming" && req.method === "GET") {
+      const from = new Date(); from.setDate(from.getDate() - 1);
+      return json(await upcoming(await listEvents(await token(acct), ymdChicago(from), 4)));
     }
 
     return json({ error: "Not found" }, 404);
