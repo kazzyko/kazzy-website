@@ -534,8 +534,10 @@ nav b{font-size:13px}
   function ltBucket(l) {
     if (l.channel === 'Google LSA' || /LSA/.test(l.lead_source || '')) return 'Google LSA';
     var s = (l.lead_source || '') + ' ' + (l.channel === 'Phone Call' ? (l.heard_about || '') : '');
-    if (/Google Ads/i.test(s)) return 'Google Ads';
-    if (/Meta Ads|Instagram ad\b/i.test(s)) return 'Meta Ads';
+    var u = (l.first_page || '') + ' ' + (l.referrer || '');
+    // Ad landing pages (lp-*.html) are noindex and only reachable from Google ads.
+    if (/Google Ads/i.test(s) || /^Google Ads/i.test(l.source_page || '') || /[?&](gclid|gbraid|wbraid)=/.test(u)) return 'Google Ads';
+    if (/Meta Ads|Instagram ad\b/i.test(s) || (/utm_medium=paid/i.test(u) && /utm_source=(fb|ig|facebook|instagram)\b/i.test(u))) return 'Meta Ads';
     if (/GBP|Business Profile|Google Maps/i.test(s)) return 'GBP';
     return 'Organic/Direct';
   }
