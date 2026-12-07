@@ -8,7 +8,9 @@
 //   GET  /api/crew/texts/upcoming         -> reminders + thank-yous due in the next 2 days
 //   POST /api/crew/texts/skip     {store, key, skip}    -> skip (or un-skip) one upcoming text
 //   GET  /api/crew/texts/log?q=&limit=    -> texts sent / held, newest first
+import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { SEED } from "./leads-seed.mjs";
 import { TEMPLATES, VAR_HELP, loadSettings, saveSettings, templateText, unknownVars } from "./texts.mjs";
 import { pickReminders } from "../functions/job-reminders.mjs";
 import { pickThankYous, pastJobs } from "../functions/thank-you-texts.mjs";
@@ -197,9 +199,22 @@ async function readAll(name) {
   return rows.filter(Boolean);
 }
 const newestFirst = (a, b) => String(b.created).localeCompare(String(a.created));
+// History from before the tracker went live (leads-seed.mjs, decrypted with LEADS_SEED_KEY). A history lead that gets
+// edited is copied into leads-history under the same id, and that copy wins from then on.
+function seedLeads() {
+  const k = process.env.LEADS_SEED_KEY;
+  if (!k) return [];
+  try {
+    const dc = crypto.createDecipheriv("aes-256-gcm", Buffer.from(k, "base64"), Buffer.from(SEED.iv, "base64"));
+    dc.setAuthTag(Buffer.from(SEED.tag, "base64"));
+    return JSON.parse(Buffer.concat([dc.update(Buffer.from(SEED.data, "base64")), dc.final()]).toString());
+  } catch (e) { console.log("Lead history unreadable:", e.message); return []; }
+}
 
 export async function leadTracker() {
   const [leads, phone] = await Promise.all([readAll("leads-history"), readAll("crew-bookings")]);
+  const have = new Set(leads.map((l) => l.id));
+  for (const h of seedLeads()) if (!have.has(h.id)) leads.push({ ...h, store: "leads-history" });
   const day = (iso) => ymd(new Date(iso));
   // Website double submits: same phone, same day → keep one (the one edited by hand, else booked, else newest)
   const rank = (l) => (l.updated ? 2 : 0) + (l.status === "Booked" ? 1 : 0);
@@ -244,7 +259,9 @@ export async function logLead(b, by = "") {
 export async function updateLead(b, by = "") {
   const id = cut(b.id, 120);
   for (const name of ["leads-history", "crew-bookings"]) {
-    const st = strong(name), rec = await st.get(id, { type: "json" });
+    const st = strong(name);
+    let rec = await st.get(id, { type: "json" });
+    if (!rec && name === "leads-history") { const h = seedLeads().find((x) => x.id === id); if (h) { rec = { ...h }; delete rec.id; } }
     if (!rec) continue;
     if (b.status != null) {
       if (!LEAD_STATUSES.includes(b.status)) return { status: 400, body: { error: "Unknown status." } };
