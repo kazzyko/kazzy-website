@@ -7,6 +7,7 @@
 //   POST /api/crew/omw        {id, eta, by}    -> "on the way" text to that job's customer
 //   GET  /api/crew/leads                       -> website "call me" leads not booked or dismissed
 //   POST /api/crew/lead-done  {id}             -> remove a lead from the Callbacks list
+//   GET|POST|PATCH /api/crew/lead-tracker      -> Lead Tracker (see netlify/lib/office.mjs)
 //
 // Netlify environment variables: CREW_PIN (the login PIN), plus the ones the booking form and
 // texts already use (GOOGLE_SERVICE_ACCOUNT, GOOGLE_CALENDAR_ID, GMAIL_APP_PASSWORD, PING_TO).
@@ -21,7 +22,7 @@ import { TZ, at, account, token, dayBlocks, dayLabel, hm, minOf, jobMinutes, sta
 import { buildText } from "./submission-created.mjs";
 import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
 import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
-import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog } from "../lib/office.mjs";
+import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog, leadTracker, logLead, updateLead } from "../lib/office.mjs";
 
 const COOKIE = "kkcrew";
 const CREW_HOURS = { lastStart: "20:00" }; // phone bookings can start as late as 8 PM (8–9 PM arrival); the website stops at 6 PM
@@ -210,6 +211,16 @@ export default async (req) => {
       });
       if (!res.ok) throw new Error(`insert ${res.status}`);
       const when = `${dayLabel(date)}, arrival ${arrival}`;
+      // Lead Tracker: remember every phone booking (never blocks the booking)
+      try {
+        const d10 = e164(phone).slice(2);
+        await getStore({ name: "crew-bookings", consistency: "strong" }).setJSON(`${Date.now()}_${d10}`, {
+          created: new Date().toISOString(), channel: "Phone Call", full_name: name, phone: d10, email: clean(b.email, 120),
+          zip_code: zip, service_county: county || "", service_type: service, estimated_price: clean(b.estimate, 80),
+          job_description: clean(b.items, 300), booking_date: date, booking_slot: slot, booking_status: `Booked by phone: ${when}`,
+          service_address: address, heard_about: heard, lead_source: "", booked_by: by, estimate_visit: !!b.estVisit, status: "Booked",
+        });
+      } catch (e) { console.log("Lead Tracker save failed:", e.message); }
       let texted = false;
       if (b.sendText && !b.noTexts) {
         const t = buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }, new Date(), await loadSettings());
@@ -295,6 +306,13 @@ export default async (req) => {
     if (route === "texts/upcoming" && req.method === "GET") {
       const from = new Date(); from.setDate(from.getDate() - 1);
       return json(await upcoming(await listEvents(await token(acct), ymdChicago(from), 4)));
+    }
+
+    if (route === "lead-tracker") {
+      if (req.method === "GET") return json(await leadTracker());
+      const b = await req.json().catch(() => ({}));
+      if (req.method === "POST") return reply(await logLead(b, b.by));
+      if (req.method === "PATCH") return reply(await updateLead(b, b.by));
     }
 
     return json({ error: "Not found" }, 404);

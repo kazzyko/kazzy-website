@@ -76,6 +76,23 @@ export const handler = async (event) => {
   const to = phoneE164(data.phone);
   if (!to) return { statusCode: 200, body: "no valid phone" };
 
+  // Lead Tracker (owner request, Dec 7, 2026): keep the full submission, booked or not
+  try {
+    const f = (k, n = 200) => String(data[k] == null ? "" : data[k]).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+    const booked = f("booking_status").startsWith("Booked online:");
+    const created = new Date().toISOString(), id = `${Date.now()}_${to.slice(2)}`;
+    await getStore("leads-history").setJSON(id, {
+      id, created, channel: "Website Form", full_name: f("full_name", 80), phone: to.slice(2), email: f("email", 120),
+      zip_code: f("zip_code", 10), service_county: f("service_county", 40), service_type: f("service_type", 60), load_size: f("load_size", 80),
+      item_location: f("item_location", 120), item_location_other: f("item_location_other", 120), job_description: f("job_description", 1000),
+      calculator_items: f("calculator_items", 600), estimated_price: f("estimated_price", 80), preferred_timing: f("preferred_timing", 80),
+      schedule_method: f("schedule_method", 80), booking_date: f("booking_date", 10), booking_slot: f("booking_slot", 10),
+      booking_status: f("booking_status", 120), service_address: f("service_address", 200), lead_source: f("lead_source", 200),
+      ad_campaign: f("ad_campaign", 120), ad_keyword: f("ad_keyword", 120), first_page: f("first_page", 200), source_page: f("source_page", 80),
+      heard_about: f("heard_about", 60), status: booked ? "Booked" : "New",
+    });
+  } catch (e) { console.log("Lead Tracker save failed:", e.message); }
+
   // "Call me to schedule" leads go on the crew app's Callbacks list (owner request, Dec 3, 2026)
   if (!String(data.booking_status || "").startsWith("Booked online:")) {
     try {

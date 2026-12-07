@@ -180,3 +180,85 @@ export async function textLog(q = "", limit = 30) {
   }
   return { total: keys.length, items: out };
 }
+
+// ---------- Lead Tracker (owner request, Dec 7, 2026): every website form, phone booking and LSA call
+//   GET   /api/crew/lead-tracker                       -> all leads, newest first
+//   POST  /api/crew/lead-tracker  {channel, full_name, phone, service_type, estimated_price, lead_source, heard_about, notes, status}
+//   PATCH /api/crew/lead-tracker  {id, status?, actual_revenue?}
+// Stores: "leads-history" (website forms, written by submission-created.mjs, plus leads logged here)
+// and "crew-bookings" (phone bookings from /api/crew/book).
+export const LEAD_STATUSES = ["New", "Contacted", "Booked", "Completed", "Lost"];
+const LEAD_CHANNELS = ["Google LSA", "Phone Call"];
+const cut = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const phone10 = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.length === 11 && d[0] === "1") d = d.slice(1); return d.length === 10 ? d : ""; };
+async function readAll(name) {
+  const st = strong(name), { blobs } = await st.list();
+  const rows = await Promise.all(blobs.map(async (b) => { const r = await st.get(b.key, { type: "json" }).catch(() => null); return r && { ...r, id: b.key, store: name }; }));
+  return rows.filter(Boolean);
+}
+const newestFirst = (a, b) => String(b.created).localeCompare(String(a.created));
+
+export async function leadTracker() {
+  const [leads, phone] = await Promise.all([readAll("leads-history"), readAll("crew-bookings")]);
+  const day = (iso) => ymd(new Date(iso));
+  // Website double submits: same phone, same day → keep one (the one edited by hand, else booked, else newest)
+  const rank = (l) => (l.updated ? 2 : 0) + (l.status === "Booked" ? 1 : 0);
+  const seen = new Map(), out = [];
+  for (const l of leads.sort(newestFirst)) {
+    if (l.channel !== "Website Form" || !l.phone) { out.push(l); continue; }
+    const k = `${l.phone}|${day(l.created)}`, prev = seen.get(k);
+    if (!prev) { seen.set(k, l); out.push(l); }
+    else if (rank(l) > rank(prev)) { out[out.indexOf(prev)] = l; seen.set(k, l); }
+  }
+  // Phone bookings: a lead with the same phone from the 14 days before is the same customer → mark it booked
+  const phoneSeen = new Set();
+  for (const p of phone.sort(newestFirst)) {
+    const t = Date.parse(p.created);
+    const match = out.filter((l) => l.store === "leads-history" && l.phone && l.phone === p.phone && Date.parse(l.created) <= t && t - Date.parse(l.created) < 14 * 864e5).sort(newestFirst)[0];
+    if (match) {
+      match.phone_booking = p.booking_status;
+      if (!match.updated && (match.status === "New" || match.status === "Contacted")) match.status = "Booked";
+      continue;
+    }
+    const k = `${p.phone}|${day(p.created)}`;
+    if (phoneSeen.has(k)) continue;
+    phoneSeen.add(k); out.push(p);
+  }
+  return { statuses: LEAD_STATUSES, leads: out.sort(newestFirst) };
+}
+
+export async function logLead(b, by = "") {
+  const channel = LEAD_CHANNELS.includes(b.channel) ? b.channel : "Google LSA";
+  const phone = phone10(b.phone), full_name = cut(b.full_name, 80);
+  if (!phone && full_name.length < 2) return { status: 400, body: { error: "Add a name or a 10-digit phone number." } };
+  const now = new Date().toISOString(), id = `${Date.now()}_${phone || "manual"}`;
+  const rec = {
+    created: now, channel, full_name, phone, service_type: cut(b.service_type, 60), estimated_price: cut(b.estimated_price, 40),
+    lead_source: cut(b.lead_source, 80) || channel, heard_about: cut(b.heard_about, 60), notes: cut(b.notes, 500),
+    status: LEAD_STATUSES.includes(b.status) ? b.status : "New", logged_by: cut(by || b.by, 20),
+  };
+  await strong("leads-history").setJSON(id, rec);
+  return { status: 200, body: { ok: true, lead: { ...rec, id, store: "leads-history" } } };
+}
+
+export async function updateLead(b, by = "") {
+  const id = cut(b.id, 120);
+  for (const name of ["leads-history", "crew-bookings"]) {
+    const st = strong(name), rec = await st.get(id, { type: "json" });
+    if (!rec) continue;
+    if (b.status != null) {
+      if (!LEAD_STATUSES.includes(b.status)) return { status: 400, body: { error: "Unknown status." } };
+      rec.status = b.status;
+    }
+    if (b.actual_revenue != null) {
+      const s = String(b.actual_revenue).replace(/[$,\s]/g, "");
+      if (s === "") delete rec.actual_revenue;
+      else if (!(Number(s) >= 0 && Number(s) < 1e6)) return { status: 400, body: { error: "Revenue should be a dollar amount." } };
+      else rec.actual_revenue = Math.round(Number(s) * 100) / 100;
+    }
+    rec.updated = new Date().toISOString(); rec.updated_by = cut(by || b.by, 20);
+    await st.setJSON(id, rec);
+    return { status: 200, body: { ok: true, lead: { ...rec, id, store: name } } };
+  }
+  return { status: 404, body: { error: "Couldn't find that lead." } };
+}

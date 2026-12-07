@@ -172,6 +172,23 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
 .arow a{display:inline-block;margin-top:5px;font-size:12px;font-weight:800;color:#1d4ed8}
 .drow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #eef3fb;color:#0f2557;text-decoration:none}.drow:first-child{border-top:0}
 .drow b{font-size:14px;display:block}.drow span{font-size:12px;color:#5b6b8c}.drow .k{margin-left:auto;font-size:10px;font-weight:800;color:#5b6b8c;background:#f1f5f9;border-radius:9999px;padding:2px 7px;flex:none}
+
+/* ---------- Lead Tracker (Dec 7, 2026) */
+nav b{font-size:13px}
+.lbar{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}.lbar .n{width:92px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#334a75;font-weight:600}
+.lbar .tr{flex:1;height:10px;background:#eef3fb;border-radius:9999px;overflow:hidden}.lbar .tr i{display:block;height:100%;background:#1d4ed8;border-radius:9999px}
+.lbar b{width:56px;text-align:right;flex:none;font-size:12px}
+.lfil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.lfil select{font-size:13px;min-height:36px;padding:4px 6px}
+.lcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:9px 10px;color:#0f2557}
+.lcard .r1{display:flex;align-items:center;gap:6px}.lcard .nm{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcard .r2{font-size:12px;color:#5b6b8c;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch{font-size:10px;font-weight:800;border-radius:9999px;padding:2px 7px;white-space:nowrap;background:#fef9c3;color:#854d0e}
+.ch.web{background:#dbeafe;color:#1e40af}.ch.lsa{background:#dcfce7;color:#166534}
+.ls{font-size:10px;font-weight:800;border-radius:9999px;padding:2px 7px;white-space:nowrap}
+.ls.New{background:#facc15;color:#102a63}.ls.Contacted{background:#e0e7ff;color:#3730a3}.ls.Booked{background:#1d4ed8;color:#fff}.ls.Completed{background:#dcfce7;color:#166534}.ls.Lost{background:#f1f5f9;color:#64748b}
+.stbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.stbtns button{min-height:38px;border-radius:9px;border:1px solid #c9d7ef;background:#fff;color:#334a75;font-size:11px;font-weight:800;padding:0}
+.stbtns button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:4px 10px;font-size:13px}.kv dt{color:#5b6b8c;font-weight:700;font-size:11.5px;padding-top:1px}.kv dd{margin:0;word-break:break-word;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -221,8 +238,8 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
   function digits(s) { var d = String(s || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
   function prettyPhone(s) { var d = digits(s); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function api(path, body) {
-    return fetch('/api/crew/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' })
+  function api(path, body, method) {
+    return fetch('/api/crew/' + path, body ? { method: method || 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; if (r.status === 401 && d.error === 'login') { S.auth = false; render(); } return d; }); });
   }
   var toastTimer;
@@ -235,7 +252,8 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
     day: today, month: new Date(today.getFullYear(), today.getMonth(), 1), slots: [], slotsMsg: 'Loading times…', minutes: 120, onsite: 'about 2 hours', slot: null,
     f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
     est: null, counts: {}, curb: false, sendText: true, estVisit: false, noTexts: false, booking: false,
-    jobs: [], jobsToday: '', jobDay: null, focus: null, omw: null, leads: [], loadedJobs: false, loadedLeads: false
+    jobs: [], jobsToday: '', jobDay: null, focus: null, omw: null, leads: [], loadedJobs: false, loadedLeads: false,
+    lt: { list: null, tf: store('kk-lt-tf') || '30', q: '', src: '', page: '', st: '', open: null, form: null, saving: false }
   };
 
   // ---------------- price calculator (same tiers as the website)
@@ -285,7 +303,7 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
   function loadJobs() { api('jobs').then(function (d) { if (d._status === 200) { S.jobs = d.jobs; S.jobsToday = d.today; if (!S.jobDay) S.jobDay = d.today; S.loadedJobs = true; render(); } }); }
   function loadLeads() { api('leads').then(function (d) { if (d._status === 200) { S.leads = d.leads; S.loadedLeads = true; render(); } }); }
   function boot() {
-    api('me').then(function (d) { S.auth = d._status === 200; render(); if (S.auth) { loadSlots(); loadJobs(); loadLeads(); } });
+    api('me').then(function (d) { S.auth = d._status === 200; render(); if (S.auth) { loadSlots(); loadJobs(); loadLeads(); loadTracker(); } });
   }
 
   // ---------------- address suggestions (Google, via /api/places)
@@ -504,6 +522,92 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
         : '<div class="hint">Opens in Claude (sign in with the business account).</div>' + groups(h.docs, function (d) { return d.url ? '<a class="drow" href="' + esc(d.url) + '" target="_blank" rel="noopener"><span><b>' + esc(d.title) + '</b>' + (d.note ? '<span>' + esc(d.note) + '</span>' : '') + '</span><span class="k">' + (kind[d.kind] || 'DOC') + '</span></a>' : '<div class="drow"><span><b>' + esc(d.title) + '</b><span>' + esc(d.note || '') + '</span></span></div>'; }));
   }
 
+  // ---------------- Lead Tracker (owner request, Dec 7, 2026): website forms, phone bookings and LSA calls in one place
+  var LT_SOURCES = ['Google Ads', 'Meta Ads', 'GBP', 'Organic/Direct', 'Google LSA'];
+  var LT_FIELDS = [['created', 'Came in'], ['channel', 'Channel'], ['status', 'Status'], ['actual_revenue', 'Actual revenue'], ['full_name', 'Name'], ['phone', 'Phone'], ['email', 'Email'],
+    ['service_address', 'Address'], ['zip_code', 'ZIP'], ['service_county', 'County'], ['service_type', 'Service'], ['load_size', 'Load size'], ['estimated_price', 'Estimate'],
+    ['item_location', 'Item location'], ['item_location_other', 'Location (other)'], ['job_description', 'Description'], ['calculator_items', 'Calculator items'],
+    ['preferred_timing', 'Preferred timing'], ['schedule_method', 'Schedule method'], ['booking_date', 'Booking date'], ['booking_slot', 'Booking slot'], ['booking_status', 'Booking'],
+    ['phone_booking', 'Phone booking'], ['lead_source', 'Lead source'], ['ad_campaign', 'Ad campaign'], ['ad_keyword', 'Ad keyword'], ['first_page', 'First page'],
+    ['source_page', 'Form page'], ['heard_about', 'How they heard'], ['notes', 'Notes'], ['booked_by', 'Booked by'], ['logged_by', 'Logged by'], ['updated', 'Last updated'], ['updated_by', 'Updated by']];
+  function loadTracker() { api('lead-tracker').then(function (d) { if (d._status === 200) { S.lt.list = d.leads; render(); } else { S.lt.list = S.lt.list || []; toast(d.error || 'Couldn’t load leads.'); } }); }
+  function ltBucket(l) {
+    if (l.channel === 'Google LSA' || /LSA/.test(l.lead_source || '')) return 'Google LSA';
+    var s = (l.lead_source || '') + ' ' + (l.channel === 'Phone Call' ? (l.heard_about || '') : '');
+    if (/Google Ads/i.test(s)) return 'Google Ads';
+    if (/Meta Ads|Instagram ad\b/i.test(s)) return 'Meta Ads';
+    if (/GBP|Business Profile|Google Maps/i.test(s)) return 'GBP';
+    return 'Organic/Direct';
+  }
+  function ltPage(l) { return l.source_page || (l.channel === 'Website Form' ? 'Unknown page' : l.channel); }
+  function ltInRange(l) { return S.lt.tf === 'all' || Date.now() - Date.parse(l.created) <= Number(S.lt.tf) * 864e5; }
+  function ltWon(l) { return l.status === 'Booked' || l.status === 'Completed'; }
+  function trackerView() {
+    var L = S.lt;
+    if (!L.list) return '<div class="card empty">Loading leads…</div>';
+    var inTf = L.list.filter(ltInRange), won = inTf.filter(ltWon).length;
+    var rev = inTf.reduce(function (a, l) { return a + (Number(l.actual_revenue) || 0); }, 0);
+    var count = function (fn) { var m = {}; inTf.forEach(function (l) { var k = fn(l); m[k] = (m[k] || 0) + 1; }); return m; };
+    var bars = function (m, keys) { var mx = Math.max.apply(null, keys.map(function (k) { return m[k] || 0; }).concat(1)); return keys.map(function (k) { var n = m[k] || 0;
+      return '<div class="lbar"><span class="n" title="' + esc(k) + '">' + esc(k) + '</span><span class="tr"><i style="width:' + Math.round(n / mx * 100) + '%"></i></span><b>' + n + (inTf.length ? ' · ' + Math.round(n / inTf.length * 100) + '%' : '') + '</b></div>'; }).join(''); };
+    var srcM = count(ltBucket), pageM = count(ltPage);
+    var pages = Object.keys(pageM).sort(function (a, b) { return pageM[b] - pageM[a]; });
+    var allPages = {}; L.list.forEach(function (l) { allPages[ltPage(l)] = 1; });
+    var q = L.q.toLowerCase().trim(), qd = q.replace(/\D/g, '');
+    var rows = inTf.filter(function (l) {
+      if (L.src && ltBucket(l) !== L.src) return false;
+      if (L.page && ltPage(l) !== L.page) return false;
+      if (L.st && l.status !== L.st) return false;
+      if (!q) return true;
+      var hay = [l.full_name, l.zip_code, l.job_description, l.calculator_items, l.notes, l.service_type, l.load_size].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0 || (qd.length >= 3 && String(l.phone || '').indexOf(qd) >= 0);
+    });
+    var sel = function (k, label, opts) { return '<select data-a="ltfil" data-v="' + k + '" aria-label="' + label + '"><option value="">' + label + '</option>' + opts.map(function (o) { return '<option' + (L[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>'; };
+    return '<div style="display:flex;gap:6px;align-items:center"><div class="seg" style="flex:1">' + [['7', '7 Days'], ['30', '30 Days'], ['all', 'All Time']].map(function (x) { return '<button data-a="lttf" data-v="' + x[0] + '" class="' + (L.tf === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<button class="toolsbtn" data-a="ltnew" style="min-height:42px;padding:0 11px">+ Log lead</button></div>' +
+      '<div class="otiles"><div class="otile"><b>' + inTf.length + '</b><small>leads</small></div><div class="otile"><b>' + (inTf.length ? Math.round(won / inTf.length * 100) : 0) + '%</b><small>booked / won</small></div><div class="otile"><b>' + (rev ? '$' + Math.round(rev).toLocaleString() : won) + '</b><small>' + (rev ? 'actual revenue' : 'booked') + '</small></div></div>' +
+      '<section class="card" style="padding:8px 10px"><div class="lb">LEAD SOURCE</div>' + bars(srcM, LT_SOURCES) + '</section>' +
+      '<section class="card" style="padding:8px 10px"><div class="lb">FORM PAGE / CHANNEL</div>' + (pages.length ? bars(pageM, pages.slice(0, 8)) : '<div class="hint">No leads in this time frame.</div>') + '</section>' +
+      '<input id="lt-q" data-lq="1" placeholder="Search name, phone, ZIP or description" value="' + esc(L.q) + '">' +
+      '<div class="lfil">' + sel('src', 'All sources', LT_SOURCES) + sel('page', 'All pages', Object.keys(allPages).sort()) + sel('st', 'All statuses', ['New', 'Contacted', 'Booked', 'Completed', 'Lost']) + '</div>' +
+      (rows.length ? rows.map(function (l) {
+        var ch = l.channel === 'Website Form' ? ['web', 'Web'] : l.channel === 'Google LSA' ? ['lsa', 'LSA'] : ['', 'Phone'];
+        return '<button class="lcard" data-a="ltopen" data-v="' + esc(l.id) + '"><div class="r1"><span class="ch ' + ch[0] + '">' + ch[1] + '</span><span class="nm">' + esc(l.full_name || prettyPhone(l.phone) || 'No name') + '</span><span class="ls ' + esc(l.status) + '">' + esc(l.status) + '</span></div>' +
+          '<div class="r2">' + esc([ago(l.created), ltBucket(l), l.service_type, l.estimated_price || l.load_size, l.zip_code].filter(Boolean).join(' · ')) + '</div></button>';
+      }).join('') : '<div class="card empty">' + (L.list.length ? 'No leads match.' : 'No leads yet. New website forms, phone bookings and logged LSA calls show up here.') + '</div>') +
+      '<div class="hint" style="text-align:center">' + rows.length + ' of ' + inTf.length + ' shown · Tap a lead for every detail</div>';
+  }
+  function ltDetail() {
+    var l = (S.lt.list || []).filter(function (x) { return x.id === S.lt.open; })[0]; if (!l) return '';
+    var val = function (k) { var v = l[k]; if (v == null || v === '' || v === false) return ''; if (k === 'created' || k === 'updated') return new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); if (k === 'phone') return prettyPhone(v); if (k === 'actual_revenue') return '$' + Number(v).toLocaleString(); return String(v); };
+    var kv = LT_FIELDS.map(function (f) { var v = val(f[0]); return v ? '<dt>' + f[1] + '</dt><dd>' + esc(v) + '</dd>' : ''; }).join('');
+    return '<div class="ov" data-a="close"><div class="sheet" data-stop><div class="sh"><b style="flex:1;font-size:15px;padding-left:2px">' + esc(l.full_name || prettyPhone(l.phone) || 'Lead') + '</b><button class="x" data-a="close" aria-label="Close">×</button></div>' +
+      '<div class="lines">' +
+      (l.phone ? '<div class="acts"><a class="ib" href="tel:+1' + esc(l.phone) + '">' + ICON.call + 'Call</a><a class="ib" href="sms:+1' + esc(l.phone) + '">' + ICON.text + 'Text</a>' + (l.channel !== 'Phone Call' && !ltWon(l) ? '<button class="ib p" data-a="ltbook" data-v="' + esc(l.id) + '">' + ICON.book + 'Book</button>' : '') + '</div>' : '') +
+      '<div><div class="lb">STATUS</div><div class="stbtns">' + ['New', 'Contacted', 'Booked', 'Completed', 'Lost'].map(function (x) { return '<button data-a="ltstatus" data-v="' + x + '" class="' + (l.status === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div></div>' +
+      '<div><label class="lb" for="lt-rev">ACTUAL REVENUE</label><div style="display:flex;gap:6px"><input id="lt-rev" inputmode="decimal" placeholder="$ collected" value="' + esc(l.actual_revenue != null ? l.actual_revenue : '') + '" style="flex:1"><button class="btnp" data-a="ltrev" style="padding:0 14px">Save</button></div></div>' +
+      '<dl class="kv">' + kv + '</dl></div></div></div>';
+  }
+  function ltForm() {
+    var f = S.lt.form, inp = function (k, label, ph, type) { return '<div><label class="lb" for="lf-' + k + '">' + label + '</label><input id="lf-' + k + '" data-lf="' + k + '"' + (type ? ' type="' + type + '" inputmode="' + (type === 'tel' ? 'tel' : 'text') + '"' : '') + ' value="' + esc(f[k]) + '" placeholder="' + ph + '"></div>'; };
+    var sl = function (k, label, opts, blank) { return '<div><label class="lb" for="lf-' + k + '">' + label + '</label><select id="lf-' + k + '" data-lf="' + k + '">' + (blank ? '<option value="">' + blank + '</option>' : '') + opts.map(function (o) { return '<option' + (f[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>'; };
+    return '<div class="ov" data-a="close"><div class="sheet" data-stop><div class="sh">' + ['Google LSA', 'Phone Call'].map(function (c) { return '<button class="pill' + (f.channel === c ? ' on' : '') + '" data-a="ltch" data-v="' + c + '">' + c + '</button>'; }).join('') +
+      '<span class="sp"></span><button class="x" data-a="close" aria-label="Close">×</button></div><div class="form" style="overflow-y:auto">' +
+      inp('full_name', 'NAME', 'Jane Smith') + inp('phone', 'PHONE', '414-555-0123', 'tel') +
+      sl('service_type', 'SERVICE', ['Junk Removal', 'Curbside pickup', 'Property Cleanout', 'Light Demolition', 'Weed Removal', 'Snow Removal']) + inp('estimated_price', 'EST. PRICE', '$400') +
+      sl('lead_source', 'LEAD SOURCE', LT_SOURCES) + sl('status', 'STATUS', ['New', 'Contacted', 'Booked', 'Lost']) +
+      '<div class="span2">' + sl('heard_about', 'HOW DID THEY HEAR ABOUT US?', HEARD, 'Not asked').replace(/^<div>|<\/div>$/g, '') + '</div>' +
+      '<div class="span2"><label class="lb" for="lf-notes">NOTES</label><input id="lf-notes" data-lf="notes" value="' + esc(f.notes) + '" placeholder="What they need, when, anything else"></div>' +
+      '<div class="span2" style="display:flex;gap:6px"><button class="btn2" data-a="close" style="flex:1">Cancel</button><button class="btnp" data-a="ltsave" style="flex:2"' + (S.lt.saving ? ' disabled' : '') + '>' + (S.lt.saving ? 'Saving…' : 'Save lead') + '</button></div></div></div></div>';
+  }
+  function ltPatch(id, body) {
+    body.id = id; body.by = S.by;
+    api('lead-tracker', body, 'PATCH').then(function (d) {
+      if (d._status === 200) { S.lt.list = S.lt.list.map(function (x) { return x.id === id ? Object.assign({}, x, d.lead, { phone_booking: x.phone_booking }) : x; }); toast('Saved.'); render(); }
+      else toast(d.error || 'Couldn’t save.');
+    });
+  }
+
   function bookBar() {
     var when = S.slot ? DOW[S.day.getDay()] + ', ' + MON[S.day.getMonth()].slice(0, 3) + ' ' + S.day.getDate() + ', ' + (S.slots.filter(function (t) { return t.id === S.slot; })[0] || {}).label : 'Pick a time above';
     return '<div class="bar"><div class="in"><div class="txt"><b>' + esc(when) + '</b><span>' + esc(S.est ? '$' + S.est.price + ' · ' + S.est.tier : 'No estimate yet') + '</span></div>' +
@@ -511,7 +615,7 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
   }
   function navView() {
     var n = S.jobs.filter(function (j) { return j.date === S.jobsToday; }).length, w = S.leads.length;
-    return '<nav>' + [['book', 'Book', ''], ['jobs', 'Jobs', S.loadedJobs ? n + ' today' : ''], ['leads', 'Callbacks', w ? w + ' waiting' : ''], ['office', 'Office', S.o.home && S.o.home.paused ? 'texts paused' : '']].map(function (t) {
+    return '<nav>' + [['book', 'Book', ''], ['jobs', 'Jobs', S.loadedJobs ? n + ' today' : ''], ['leads', 'Callbacks', w ? w + ' waiting' : ''], ['tracker', 'Leads', S.lt.list ? (S.lt.list.filter(function (l) { return l.status === 'New'; }).length || '') + (S.lt.list.some(function (l) { return l.status === 'New'; }) ? ' new' : '') : ''], ['office', 'Office', S.o.home && S.o.home.paused ? 'texts paused' : '']].map(function (t) {
       return '<button data-a="tab" data-v="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><small class="' + (t[0] === 'leads' && w ? 'red' : '') + '">' + t[2] + '</small></button>'; }).join('') + '</nav>';
   }
   function overlayView() {
@@ -546,6 +650,8 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
         '<div style="display:flex;gap:6px;margin-top:6px"><input id="omw-min" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom, e.g. 28" aria-label="Custom minutes" style="flex:1;min-width:0"><span style="align-self:center;font-size:13px;color:#5b6b8c">min</span><button class="btnp" data-a="sendomwc" style="padding:0 14px">Send</button></div>' +
         '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about [time]. See you soon!”</div></div></div>';
     }
+    if (S.overlay === 'ltlead') return ltDetail();
+    if (S.overlay === 'ltlog' && S.lt.form) return ltForm();
     return '';
   }
   function loginView() {
@@ -560,9 +666,9 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
     if (S.auth === null) { app.innerHTML = ''; return; }
     var ae = document.activeElement; focusId = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae.id : null; caret = focusId ? ae.selectionStart : null;
     if (!S.auth) { app.innerHTML = loginView(); var p = $('#pin'); if (p) p.focus(); return; }
-    var title = S.tab === 'book' ? 'Phone Booking' : S.tab === 'jobs' ? 'Jobs' : S.tab === 'office' ? 'Office' : 'Callbacks';
+    var title = S.tab === 'book' ? 'Phone Booking' : S.tab === 'jobs' ? 'Jobs' : S.tab === 'office' ? 'Office' : S.tab === 'tracker' ? 'Lead Tracker' : 'Callbacks';
     var mainEl = $('main'), keep = mainEl && S.lastView === S.tab + S.o.page ? mainEl.scrollTop : 0; S.lastView = S.tab + S.o.page;
-    app.innerHTML = header(title) + '<main><div class="wrap">' + (S.tab === 'book' ? bookView() : S.tab === 'jobs' ? jobsView() : S.tab === 'office' ? officeView() : leadsView()) + '</div></main>' +
+    app.innerHTML = header(title) + '<main><div class="wrap">' + (S.tab === 'book' ? bookView() : S.tab === 'jobs' ? jobsView() : S.tab === 'office' ? officeView() : S.tab === 'tracker' ? trackerView() : leadsView()) + '</div></main>' +
       (S.tab === 'book' ? bookBar() : '') + navView() + overlayView() + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
     if (keep) $('main').scrollTop = keep;
     if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
@@ -596,7 +702,7 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
         api('login', { pin: pin }).then(function (d) { if (d._status === 200) { S.auth = true; render(); loadSlots(); loadJobs(); loadLeads(); } else { var er = $('#perr'); if (er) er.textContent = d.error || 'Wrong PIN.'; } });
         return;
       case 'by': S.by = v; store('kk-by', v); break;
-      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
+      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
@@ -669,6 +775,29 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
           else toast(d.error || 'Couldn’t save.');
         });
         return;
+      case 'lttf': S.lt.tf = v; store('kk-lt-tf', v); break;
+      case 'ltopen': S.lt.open = v; S.overlay = 'ltlead'; break;
+      case 'ltnew': S.lt.form = { channel: 'Google LSA', full_name: '', phone: '', service_type: 'Junk Removal', estimated_price: '', lead_source: 'Google LSA', heard_about: '', notes: '', status: 'New' }; S.overlay = 'ltlog'; break;
+      case 'ltch': S.lt.form.channel = v; if (v === 'Google LSA') S.lt.form.lead_source = 'Google LSA'; else if (S.lt.form.lead_source === 'Google LSA') S.lt.form.lead_source = 'Organic/Direct'; break;
+      case 'ltsave':
+        var lf = S.lt.form; if (!lf || S.lt.saving) return;
+        if (lf.full_name.trim().length < 2 && digits(lf.phone).length !== 10) { toast('Add a name or a 10-digit phone number.'); return; }
+        S.lt.saving = true; render();
+        api('lead-tracker', Object.assign({ by: S.by }, lf)).then(function (d) {
+          S.lt.saving = false;
+          if (d._status === 200) { S.lt.form = null; S.overlay = null; S.lt.list = [d.lead].concat(S.lt.list || []); toast('Lead logged.'); render(); }
+          else toast(d.error || 'Couldn’t save.');
+        });
+        return;
+      case 'ltstatus': var cur = (S.lt.list || []).filter(function (x) { return x.id === S.lt.open; })[0]; if (cur && cur.status !== v) ltPatch(S.lt.open, { status: v }); return;
+      case 'ltrev': ltPatch(S.lt.open, { actual_revenue: (($('#lt-rev') || {}).value || '').trim() }); return;
+      case 'ltbook':
+        var lb = S.lt.list.filter(function (x) { return x.id === v; })[0];
+        reset(); S.f.name = lb.full_name || ''; S.f.phone = prettyPhone(lb.phone); S.f.heard = HEARD.indexOf(lb.heard_about) >= 0 ? lb.heard_about : '';
+        S.f.addr = lb.service_address || ''; S.f.zip = lb.zip_code || ''; S.f.county = lb.service_county || '';
+        S.f.items = [lb.load_size || lb.estimated_price, lb.calculator_items || lb.job_description || lb.notes].filter(Boolean).join(' · ').slice(0, 200);
+        if (['Junk Removal', 'Property Cleanout', 'Light Demolition', 'Curbside pickup'].indexOf(lb.service_type) >= 0) S.f.svc = lb.service_type;
+        S.overlay = null; S.tab = 'book'; render(); loadSlots(); return;
       case 'leaddone': S.leads = S.leads.filter(function (x) { return x.id !== v; }); api('lead-done', { id: v }); break;
       default: return;
     }
@@ -676,6 +805,8 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
   });
   document.addEventListener('input', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('data-t')) { S.o.drafts[e.target.getAttribute('data-t')] = e.target.value; render(); return; }
+    if (e.target.getAttribute && e.target.getAttribute('data-lq')) { S.lt.q = e.target.value; render(); return; }
+    var lfk = e.target.getAttribute && e.target.getAttribute('data-lf'); if (lfk && S.lt.form) { S.lt.form[lfk] = e.target.value; return; }
     var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
     if (f === 'addr') { onAddr(e.target.value); return; }
     S.f[f] = e.target.value;
@@ -684,6 +815,8 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
     var t = e.target, a = t.getAttribute('data-a'), f = t.getAttribute('data-f');
     if (f === 'svc') { S.f.svc = t.value; S.slot = null; loadSlots(); return; }
     if (f === 'heard') { S.f.heard = t.value; return; }
+    if (t.getAttribute('data-lf') && S.lt.form) { S.lt.form[t.getAttribute('data-lf')] = t.value; return; }
+    if (a === 'ltfil') { S.lt[t.getAttribute('data-v')] = t.value; render(); return; }
     if (f === 'zip') return;
     if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; if (k === 'estVisit') { S.slot = null; render(); loadSlots(); } else render(); }
     else if (a === 'opause') {
@@ -708,7 +841,7 @@ textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
       if (!S.verified && S.f.addr.trim() !== slotAddr) { slotAddr = S.f.addr.trim(); loadSlots(); }
     }, 300);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); if (S.tab === 'office') { loadOffice(); if (S.o.page === 'texts') loadTexts(); } } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.auth) { loadJobs(); loadLeads(); if (S.tab === 'book') loadSlots(); if (S.tab === 'tracker') loadTracker(); if (S.tab === 'office') { loadOffice(); if (S.o.page === 'texts') loadTexts(); } } });
   boot();
 })();
 </script>
