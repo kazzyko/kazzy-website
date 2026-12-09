@@ -960,5 +960,6 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 .book-prompt{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--gold-100);border:1.5px solid var(--gold-300);border-radius:var(--radius-md);padding:.7rem .9rem;margin:0 0 1rem;color:var(--ink);text-decoration:none;font-size:.9rem;line-height:1.35}
 .book-prompt:hover{border-color:var(--gold-500)}
 .book-prompt-go{flex:none;font-weight:800;color:var(--royal-600);white-space:nowrap}
-.oos-note{font-size:.82rem;line-height:1.4;color:#7a3e0a;background:#fff7ed;border:1px solid #fdba74;border-radius:var(--radius-sm);padding:.45rem .6rem;margin:.4rem 0 0}
+.oos-note{font-size:.84rem;line-height:1.45;color:#7a1d14;background:#fff4f2;border:1px solid #f2b3ab;border-radius:var(--radius-sm);padding:.55rem .7rem;margin:.4rem 0 0}.oos-note b{display:block}.oos-note a{font-weight:800;white-space:nowrap}
+.kk-quote-form.is-out-of-area button[type=submit]{opacity:.45}
 .oos-note[hidden]{display:none}

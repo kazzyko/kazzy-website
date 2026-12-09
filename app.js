@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var locHidden = chipsToField('data-loc', 'item_location');
     // County comes from the ZIP (owner, Dec 9, 2026: no county question). Same ZIP list as /api/booking.
-    // Out-of-area ZIPs can still send the form; a short note says we'll confirm and a surcharge may apply.
+    // Out-of-area ZIPs can't send the form (owner, Dec 9, 2026): a note asks them to call or text instead.
     var zipIn = $('#zip_code'), countyIn = $('#service_county'), oos = $('.oos-note');
     if (zipIn && countyIn && countyIn.type === 'hidden') {
       var ZC = {}, addZ = function (c, l) { l.forEach(function (z) { ZC[z] = c; }); };
@@ -522,6 +522,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var c = ok ? (ZC[z] || (/^532/.test(z) ? 'Milwaukee' : /^534/.test(z) ? 'Racine' : '')) : '';
         countyIn.value = c ? c + ' County' : ok ? 'Outside service area (ZIP ' + z + ')' : '';
         if (oos) oos.hidden = !(ok && !c);
+        form.classList.toggle('is-out-of-area', !!(ok && !c));
+        if (zipIn.setCustomValidity) zipIn.setCustomValidity(ok && !c ? 'This ZIP is outside our service area. Please call or text (414) 388-6289.' : '');
       };
       var zq = (location.search.match(/[?&]zip=(\d{5})/) || [])[1];
       if (zq && !zipIn.value) zipIn.value = zq;
@@ -717,6 +719,12 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     form.addEventListener('submit', function (e) {
       err.hidden = true;
+      if (form.classList.contains('is-out-of-area')) {
+        e.preventDefault();
+        if (goStep && curStep === 1) goStep(2, false);
+        var note = $('.oos-note'); if (note) { note.hidden = false; note.scrollIntoView({ block: 'center' }); }
+        return;
+      }
       setSubject('Call to schedule');
       if (goStep && curStep === 1) { e.preventDefault(); form.querySelector('.step-next').click(); return; }
       if (locField && !locHidden.value) {

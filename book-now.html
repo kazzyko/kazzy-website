@@ -415,11 +415,11 @@
 <input type="text" id="zip_code" name="zip_code" class="form-control bk-zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="53186" />
 <p class="field-hint bk-zipmsg">We book online in Milwaukee, Waukesha, Racine and Ozaukee Counties.</p>
 <div class="bk-out" role="alert" hidden>
-<b>That ZIP is outside our online booking area.</b>
-<p>We may still be able to help. Call or text us, or request a free estimate and we'll get back to you.</p>
+<b>This ZIP is outside our regular service area.</b>
+<p>We take jobs outside our area on a case-by-case basis. Give us a call or text to see if we can help.</p>
 <div class="bk-out-actions">
 <a class="btn btn-primary" href="tel:+14143886289">Call (414) 388-6289</a>
-<a class="btn btn-outline bk-out-est" href="schedule-a-pickup.html">Free Estimate</a>
+<a class="btn btn-outline" href="sms:+14143886289">Text Us</a>
 </div>
 </div>
 <button type="button" class="btn btn-primary btn-block bk-next" data-go="2" disabled>Continue →</button>
@@ -669,7 +669,6 @@
     var c = z.length === 5 ? countyOf(z) : '', out = z.length === 5 && !c;
     set('service_county', c ? c + ' County' : '');
     outBox.hidden = !out; zipMsg.hidden = out; zip.classList.toggle('is-out', out);
-    $('.bk-out-est').href = 'schedule-a-pickup.html?zip=' + z;
     next1.disabled = !c;
     zipMsg.textContent = c ? c + ' County. You\'re in our area.' : 'We book online in Milwaukee, Waukesha, Racine and Ozaukee Counties.';
     if (out) { try { window.gtag && gtag('event', 'booking_out_of_area', { zip: z }); } catch (e) {} }
