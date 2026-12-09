@@ -33,9 +33,9 @@
 <meta name="twitter:image:alt" content="Kazzy &amp; Ko Hauling owners with their truck and 14-cubic-yard trailer" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet" /></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Fira+Sans:wght@800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Fira+Sans:wght@800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&amp;family=Fira+Sans:wght@800;900&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet" /></noscript>
 <link rel="stylesheet" href="styles.css" />
 <link rel="preload" as="image" type="image/webp" imagesrcset="junk-removal-milwaukee-truck-trailer-480.webp 480w, junk-removal-milwaukee-truck-trailer-800.webp 800w, junk-removal-milwaukee-truck-trailer.webp 1100w" imagesizes="(min-width: 992px) 560px, 100vw" fetchpriority="high" />
 <script type="application/ld+json">
@@ -329,10 +329,7 @@
 <section class="hero hero-home">
 <div class="container hero-grid">
 <div>
-<div class="eyebrow">Locally owned in Milwaukee</div>
-<h1>Milwaukee Junk Removal &amp; Light Demolition <span class="accent">Without Franchise Prices</span></h1>
-<a href="https://www.google.com/search?q=Kazzy+%26+Ko+Hauling&amp;ludocid=6258682874939887539#lrd=0x47a804b4348bb07b:0x56db4eea329ccfb3,1" target="_blank" rel="noopener" class="hero-rating" data-gr-link><span class="stars-inline" aria-hidden="true">★★★★★</span><span><strong><span data-gr="rating">5.0</span></strong> on Google · <span data-gr="count">67</span> reviews</span></a>
-<p class="hero-lead">Skip the corporate markups and mystery pricing. Work directly with a hardworking local crew<span class="lead-more"> for property cleanouts, bulky item removal and backyard demolition across Southeast Wisconsin</span>, with simple volume pricing starting at $125.</p>
+<h1 class="hero-slogan"><span class="hero-kicker">Milwaukee &amp; Waukesha Junk Removal</span> <span class="hero-line">When Junk Has To Go…</span> <span class="accent">Call Kazzy &amp; Ko!</span></h1>
 <div class="hero-actions-2">
 <a href="book-now.html" class="btn btn-primary btn-block">Book Now</a>
 <a href="schedule-a-pickup.html" class="btn btn-outline-light btn-block">Free Estimate</a>
@@ -368,7 +365,7 @@
 <a href="junk-removal.html" class="btn btn-navy btn-block btn-sm">Explore Junk Removal →</a>
 </article>
 <article class="service-card hub-card">
-<div><div class="photo-frame "><picture><source type="image/webp" srcset="hoarder-cleanout-bedroom-after-480.webp 480w, hoarder-cleanout-bedroom-after.webp 750w" sizes="(min-width: 992px) 560px, 100vw" /><img src="hoarder-cleanout-bedroom-after.jpeg" alt="Room cleared and swept after a cleanout" width="750" height="1000" loading="lazy" decoding="async" /></picture></div>
+<div><div class="photo-frame "><picture><source type="image/webp" srcset="property-cleanout-crew-loading-trailer-480.webp 480w, property-cleanout-crew-loading-trailer.webp 750w" sizes="(min-width: 992px) 560px, 100vw" /><img src="property-cleanout-crew-loading-trailer.jpeg" alt="Kazzy &amp; Ko Hauling crew member loading a bin of junk into the trailer during a Milwaukee-area property cleanout" width="1100" height="687" loading="lazy" decoding="async" /></picture></div>
 <div class="service-icon" aria-hidden="true">02</div>
 <h3><a href="cleanouts.html">Property Cleanouts</a></h3>
 <p>Garages, basements, hoarder homes, offices and whole estates cleared out and broom-swept, with no dumpster rental needed.</p>
@@ -644,5 +641,14 @@
 <a href="sms:+14143886289" class="btn btn-primary">Text for Instant Quote</a>
 </div>
 <script src="app.js" defer></script>
+<script id="kk-bar-reveal">
+/* Homepage: keep the bottom call bar out of the first screen; slide it in once the hero is mostly scrolled past */
+(function () {
+  var hero = document.querySelector('.hero-home'); if (!hero || !('IntersectionObserver' in window)) return;
+  document.body.classList.add('bar-hidden');
+  new IntersectionObserver(function (e) { document.body.classList.toggle('bar-hidden', e[0].intersectionRatio > 0.45); },
+    { threshold: [0, 0.45, 1] }).observe(hero);
+})();
+</script>
 </body>
 </html>
