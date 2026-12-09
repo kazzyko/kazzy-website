@@ -17,6 +17,11 @@ export const TEMPLATES = {
     vars: ["first"],
     text: "Hi {first}, this is Ben with Kazzy & Ko Hauling. Thanks for your request. We'll be in touch soon. If you have any questions in the meantime, just reply to this text.",
   },
+  confirm_estimate: {
+    label: "Estimate visit confirmed", when: "Right after an estimate visit is booked in the crew app (Estimate visit switched on)",
+    vars: ["first", "when"],
+    text: "Hi {first}, this is Ben with Kazzy & Ko Hauling. Your free estimate visit on {when} is confirmed. We'll take a quick look and provide a quote. Questions? Call or text this number.",
+  },
   confirm_ahead: {
     label: "Booking confirmed (2+ days out)", when: "Right after a booking for 2 or more days out (website or crew app)",
     vars: ["first", "when"],

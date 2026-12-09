@@ -223,7 +223,11 @@ export default async (req) => {
       } catch (e) { console.log("Lead Tracker save failed:", e.message); }
       let texted = false;
       if (b.sendText && !b.noTexts) {
-        const t = buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }, new Date(), await loadSettings());
+        const settings = await loadSettings();
+        // Estimate visits get their own wording: no reminder is promised, because estimates get no reminder texts
+        const t = b.estVisit
+          ? { key: "confirm_estimate", body: compose("confirm_estimate", { first: (name.trim().split(/\s+/)[0] || ""), when: `${dayLabel(date)}, between ${arrival}` }, settings) }
+          : buildText({ full_name: name, booking_status: `Booked online: ${when}`, booking_date: date }, new Date(), settings);
         await queueText(e164(phone), t.body, `Phone booking: ${name.split(/\s+/)[0]} ${when}`, t.key, name);
         texted = true;
       }
