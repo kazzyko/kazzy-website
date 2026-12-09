@@ -89,7 +89,7 @@ export const handler = async (event) => {
       schedule_method: f("schedule_method", 80), booking_date: f("booking_date", 10), booking_slot: f("booking_slot", 10),
       booking_status: f("booking_status", 120), service_address: f("service_address", 200), lead_source: f("lead_source", 200),
       ad_campaign: f("ad_campaign", 120), ad_keyword: f("ad_keyword", 120), first_page: f("first_page", 200), source_page: f("source_page", 80),
-      heard_about: f("heard_about", 60), status: booked ? "Booked" : "New",
+      heard_about: f("heard_about", 60), contact_method: f("contact_method", 30), status: booked ? "Booked" : "New",
     });
   } catch (e) { console.log("Lead Tracker save failed:", e.message); }
 
@@ -100,7 +100,7 @@ export const handler = async (event) => {
         name: String(data.full_name || "").slice(0, 80), phone: to.slice(2),
         service: String(data.service_type || "").slice(0, 60),
         what: String(data.load_size || data.estimated_price || data.job_description || "").replace(/\s+/g, " ").slice(0, 80),
-        source: String(data.lead_source || "").slice(0, 80), heard: String(data.heard_about || "").slice(0, 60),
+        source: String(data.lead_source || "").slice(0, 80), heard: String(data.heard_about || "").slice(0, 60), contact: String(data.contact_method || "").slice(0, 30),
         created: new Date().toISOString(),
       });
     } catch (e) { console.log("Callback list save failed:", e.message); }

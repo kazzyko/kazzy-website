@@ -417,6 +417,74 @@ document.addEventListener('DOMContentLoaded', function () {
     wrap.querySelector('button').focus();
   }
 
+
+  // One-step Free Estimate form (owner, Dec 9, 2026): name, phone, ZIP, email, what's going, how heard, photo.
+  // Same field names as the other forms, so texts, the Lead Tracker and Callbacks work unchanged.
+  function initSimpleForm(form) {
+    var $ = function (sel) { return form.querySelector(sel); };
+    var err = $('.form-error'), zipIn = $('#zip_code'), countyIn = $('[name="service_county"]'), oos = $('.oos-note');
+    var micro = $('.form-microcopy');
+    if (micro) micro.insertAdjacentHTML('beforebegin', '<p class="form-microcopy text-notice">By submitting, you agree we can call or text you at the number above about your request.</p>');
+
+    // Price calculator hand-off: fill the description and show the estimate banner
+    var est = store.get('kk-calc'), banner = $('.estimate-banner'), desc = $('#job_description');
+    if (est && banner) {
+      var list = (est.items || []).concat((est.special || []).map(function (x) { return x + ' (specialty item)'; })), filled = '';
+      if (desc && !desc.value && list.length) { filled = 'Items from the price calculator:\n- ' + list.join('\n- ') + '\n\n'; desc.value = filled; }
+      $('[name="estimated_price"]').value = est.price + ' (' + est.label + ', about ' + est.yards + ' cu. yd.)';
+      $('[name="calculator_items"]').value = list.join('; ');
+      banner.hidden = false; banner.querySelector('.estimate-banner-price').textContent = est.price + ' · ' + est.label;
+      var clr = banner.querySelector('.estimate-clear');
+      if (clr) clr.addEventListener('click', function () {
+        store.del('kk-calc'); store.del('kk-calc-new'); banner.hidden = true;
+        $('[name="estimated_price"]').value = ''; $('[name="calculator_items"]').value = '';
+        if (desc && filled && desc.value.indexOf(filled) === 0) desc.value = desc.value.slice(filled.length);
+      });
+      var fresh = false; try { fresh = sessionStorage.getItem('kk-calc-new') === '1'; } catch (e) {}
+      if ((fresh || /[?&]from=calculator/.test(location.search)) && !window.__kkModalShown) {
+        window.__kkModalShown = true;
+        try { sessionStorage.removeItem('kk-calc-new'); } catch (e) {}
+        try { if (/[?&]from=calculator/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+        showEstimateModal(est);
+      }
+    }
+
+    // County from the ZIP; out-of-area ZIPs can't send (same ZIP list as /api/booking)
+    var ZC = {}, addZ = function (c, l) { l.forEach(function (z) { ZC[z] = c; }); };
+    addZ('Milwaukee', ['53110','53129','53130','53132','53154','53172']);
+    addZ('Waukesha', ['53005','53007','53008','53017','53018','53029','53045','53046','53051','53052','53056','53058','53064','53066','53069','53072','53089','53103','53118','53119','53122','53127','53146','53149','53150','53151','53153','53183','53186','53187','53188','53189']);
+    addZ('Ozaukee', ['53004','53012','53021','53024','53074','53080','53092','53097']);
+    addZ('Racine', ['53105','53108','53126','53139','53167','53177','53182','53185']);
+    var out = false;
+    var setCounty = function () {
+      var z = zipIn.value.trim(), ok = /^\d{5}$/.test(z);
+      var c = ok ? (ZC[z] || (/^532/.test(z) ? 'Milwaukee' : /^534/.test(z) ? 'Racine' : '')) : '';
+      countyIn.value = c ? c + ' County' : ok ? 'Outside service area (ZIP ' + z + ')' : '';
+      out = ok && !c; if (oos) oos.hidden = !out; form.classList.toggle('is-out-of-area', out);
+    };
+    var zq = (location.search.match(/[?&]zip=(\d{5})/) || [])[1];
+    if (zq && !zipIn.value) zipIn.value = zq;
+    zipIn.addEventListener('input', setCounty); zipIn.addEventListener('change', setCounty); setCounty();
+
+    // Picking "Email" as the contact method makes the email box required
+    var cm = $('#contact_method'), em = $('#email');
+    if (cm && em) {
+      var syncCm = function () {
+        var need = cm.value === 'Email'; em.required = need;
+        var opt = em.closest('.form-group').querySelector('.opt'); if (opt) opt.textContent = need ? '(required for email)' : '(optional)';
+      };
+      cm.addEventListener('change', syncCm); syncCm();
+    }
+
+    form.addEventListener('submit', function (e) {
+      if (err) err.hidden = true;
+      if (out) { e.preventDefault(); oos.hidden = false; oos.scrollIntoView({ block: 'center' }); return; }
+      var nm = ($('#full_name').value || '').trim() || 'Website lead', svc = $('[name="service_type"]').value || 'Free estimate';
+      var stamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      $('[name="subject"]').value = 'New lead: ' + nm + ' – ' + svc + ' – Call to schedule (' + stamp + ')';
+    });
+  }
+
   function initForm(form) {
     var $ = function (sel) { return form.querySelector(sel); };
     var service = $('#service_type'), locField = $('.loc-field'), locOther = $('.location-other');
@@ -773,7 +841,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('form.kk-quote-form:not(.kk-book-form)').forEach(initForm);
+    document.querySelectorAll('form.kk-quote-form:not(.kk-book-form):not(.kk-simple-form)').forEach(initForm);
+    document.querySelectorAll('form.kk-simple-form').forEach(initSimpleForm);
     // Thank-you page
     var box = document.getElementById('booking-confirm');
     if (box) {

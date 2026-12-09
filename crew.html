@@ -414,7 +414,7 @@ nav b{font-size:13px}
     return intro + S.leads.map(function (l) {
       var hrs = Math.max(0, Math.round((Date.now() - Date.parse(l.created)) / 3600000)), old = hrs >= 24;
       return '<div class="card job"><div class="jr"><span class="jn">' + esc(l.name) + '</span><span class="age' + (old ? ' old' : '') + '">' + (old ? Math.floor(hrs / 24) + 'd' : hrs + 'h') + ' waiting</span></div>' +
-        '<div class="js">' + esc([l.service, l.what, l.source || l.heard].filter(Boolean).join(' · ')) + '</div><div class="acts">' +
+        '<div class="js">' + esc([l.service, l.what, l.source || l.heard, l.contact && l.contact !== 'No preference' ? 'Prefers ' + l.contact.toLowerCase() : ''].filter(Boolean).join(' · ')) + '</div><div class="acts">' +
         '<a class="ib" href="tel:+1' + esc(l.phone) + '">' + ICON.call + 'Call</a><a class="ib" href="sms:+1' + esc(l.phone) + '">' + ICON.text + 'Text</a>' +
         '<button class="ib p" data-a="leadbook" data-v="' + esc(l.id) + '">' + ICON.book + 'Book</button><button class="ib mute" data-a="leaddone" data-v="' + esc(l.id) + '">' + ICON.done + 'Done</button></div></div>';
     }).join('');
@@ -528,7 +528,7 @@ nav b{font-size:13px}
     ['item_location', 'Item location'], ['item_location_other', 'Location (other)'], ['job_description', 'Description'], ['calculator_items', 'Calculator items'],
     ['preferred_timing', 'Preferred timing'], ['schedule_method', 'Schedule method'], ['booking_date', 'Booking date'], ['booking_slot', 'Booking slot'], ['booking_status', 'Booking'],
     ['phone_booking', 'Phone booking'], ['lead_source', 'Lead source'], ['ad_campaign', 'Ad campaign'], ['ad_keyword', 'Ad keyword'], ['first_page', 'First page'],
-    ['source_page', 'Form page'], ['heard_about', 'How they heard'], ['notes', 'Notes'], ['booked_by', 'Booked by'], ['logged_by', 'Logged by'], ['updated', 'Last updated'], ['updated_by', 'Updated by']];
+    ['source_page', 'Form page'], ['heard_about', 'How they heard'], ['contact_method', 'Preferred contact'], ['notes', 'Notes'], ['booked_by', 'Booked by'], ['logged_by', 'Logged by'], ['updated', 'Last updated'], ['updated_by', 'Updated by']];
   function loadTracker() { api('lead-tracker').then(function (d) { if (d._status === 200) { S.lt.list = d.leads; render(); } else { S.lt.list = S.lt.list || []; toast(d.error || 'Couldn’t load leads.'); } }); }
   function ltBucket(l) {
     if (l.channel === 'Google LSA' || /LSA/.test(l.lead_source || '')) return 'Google LSA';

@@ -963,3 +963,44 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 .oos-note{font-size:.84rem;line-height:1.45;color:#7a1d14;background:#fff4f2;border:1px solid #f2b3ab;border-radius:var(--radius-sm);padding:.55rem .7rem;margin:.4rem 0 0}.oos-note b{display:block}.oos-note a{font-weight:800;white-space:nowrap}
 .kk-quote-form.is-out-of-area button[type=submit]{opacity:.45}
 .oos-note[hidden]{display:none}
+
+/* One-step estimate form: compact photo picker beside "How did you hear" */
+.kk-simple-form .file-compact{padding:.55rem .6rem;min-height:0}
+.kk-simple-form .file-compact [data-file-label]{font-size:.88rem;font-weight:700}
+.kk-simple-form .book-prompt{margin-bottom:.9rem}
+.kk-simple-form .file-compact{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px}
+.kk-simple-form .file-compact input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* Home hero, Dec 2026: the first screen is just the pitch and two buttons. No form, no half-cut photo.
+   Phones and tablets: the crew photo sits behind the text under a navy tint, and the hero fills exactly
+   the space between the header and the bottom call bar. Desktop: text left, photo right. */
+@media (max-width: 991px) {
+  .hero-home {
+    position: relative; overflow: hidden;
+    min-height: calc(100svh - var(--header-h) - 66px);
+    display: flex; align-items: center;
+    padding: 1.5rem 0 1.75rem;
+  }
+  /* same photo as desktop, used full-bleed behind the text so it isn't downloaded twice */
+  .hero-home .hero-home-photo { position: absolute; inset: 0; z-index: 0; border: 0; border-radius: 0; box-shadow: none; margin: 0; aspect-ratio: auto; height: 100%; }
+  .hero-home .hero-home-photo picture { display: block; height: 100%; }
+  .hero-home .hero-home-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+  .hero-home .hero-home-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,29,69,0.82) 0%, rgba(16,42,99,0.86) 50%, rgba(11,29,69,0.96) 100%); }
+  .hero-home .hero-home-photo .photo-tag { display: none; }
+  .hero-home .hero-grid { position: static; width: 100%; gap: 0; }
+  .hero-home .hero-grid > div:first-child { position: relative; z-index: 1; }
+  .hero-home .hero-lead { margin-bottom: 1.4rem; }
+  .hero-home .hero-actions-2 { grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0; }
+  .hero-home .hero-actions-2 .btn { padding: 0.95rem 0.5rem; font-size: 1.02rem; }
+}
+@media (max-width: 340px) { .hero-home .hero-actions-2 { grid-template-columns: 1fr; } }
+@media (min-width: 768px) { .hero-home { min-height: calc(100svh - var(--header-h)); } .hero-home .hero-actions-2 { max-width: 32rem; } }
+@media (min-width: 992px) {
+  .hero-home { min-height: calc(100vh - var(--header-h)); max-height: 820px; display: flex; align-items: center; padding: 2.5rem 0; }
+  .hero-home .hero-grid { width: 100%; align-items: center; }
+  .hero-home .hero-actions-2 { max-width: 30rem; margin-bottom: 0; }
+  .hero-home .hero-actions-2 .btn { padding: 1rem 0.75rem; font-size: 1.05rem; }
+  .hero-home-photo { max-height: min(560px, calc(100vh - var(--header-h) - 5rem)); }
+  .hero-home-photo img { width: 100%; height: 100%; max-height: inherit; object-fit: cover; }
+}
+
