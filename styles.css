@@ -536,7 +536,7 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 /* Mobile call bar */
 .mobile-sticky-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
-  display: grid; grid-template-columns: 0.8fr 1fr 1fr; gap: 0.45rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
   padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
   background: var(--royal-950); border-top: 3px solid var(--gold-400);
   box-shadow: 0 -8px 20px rgba(11, 29, 69, 0.3);
