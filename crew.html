@@ -279,8 +279,7 @@ nav b{font-size:13px}
     if (svc === 'Property Cleanout') return price > 700 ? 360 : 180;
     if (price == null) return 120;
     if (price > 700) return 360;
-    if (curb && price <= 195) return 30;
-    return price <= 250 ? 60 : price <= 400 ? 120 : 180;
+    return price <= 250 ? 30 : price <= 550 ? 60 : 120; // same rule as netlify/functions/booking.mjs jobMinutes
   }
   function hrs(m) { return m < 60 ? m + ' min' : (m / 60) + (m === 60 ? ' hr' : ' hrs'); }
   function estString() { return S.est ? '$' + S.est.price + ' · ' + S.est.tier : ''; }

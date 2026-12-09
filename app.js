@@ -477,6 +477,9 @@ document.addEventListener('DOMContentLoaded', function () {
           miniRes.hidden = false;
           miniRes.querySelector('strong').textContent = r.getAttribute('data-price');
           priceField.value = r.getAttribute('data-price') + ' (' + r.value.replace(/ \(\$\d+\)$/, '') + ', picked on the form)';
+          // Picked a size? The Book Now links open Book Now with that size already chosen
+          var SZ = { '$145': 'b1', '$195': 'b2', '$250': 'q', '$400': 'h', '$550': 'tq', '$700': 'f' }, bh = 'book-now.html' + (SZ[r.getAttribute('data-price')] ? '?size=' + SZ[r.getAttribute('data-price')] : '');
+          Array.prototype.forEach.call(form.querySelectorAll('.mini-book, .book-prompt'), function (a) { a.href = bh; });
         });
         var syncMini = function () {
           var o = service.options[service.selectedIndex];
@@ -505,12 +508,31 @@ document.addEventListener('DOMContentLoaded', function () {
       return field;
     };
     var locHidden = chipsToField('data-loc', 'item_location');
+    // County comes from the ZIP (owner, Dec 9, 2026: no county question). Same ZIP list as /api/booking.
+    // Out-of-area ZIPs can still send the form; a short note says we'll confirm and a surcharge may apply.
+    var zipIn = $('#zip_code'), countyIn = $('#service_county'), oos = $('.oos-note');
+    if (zipIn && countyIn && countyIn.type === 'hidden') {
+      var ZC = {}, addZ = function (c, l) { l.forEach(function (z) { ZC[z] = c; }); };
+      addZ('Milwaukee', ['53110','53129','53130','53132','53154','53172']);
+      addZ('Waukesha', ['53005','53007','53008','53017','53018','53029','53045','53046','53051','53052','53056','53058','53064','53066','53069','53072','53089','53103','53118','53119','53122','53127','53146','53149','53150','53151','53153','53183','53186','53187','53188','53189']);
+      addZ('Ozaukee', ['53004','53012','53021','53024','53074','53080','53092','53097']);
+      addZ('Racine', ['53105','53108','53126','53139','53167','53177','53182','53185']);
+      var setCounty = function () {
+        var z = zipIn.value.trim(), ok = /^\d{5}$/.test(z);
+        var c = ok ? (ZC[z] || (/^532/.test(z) ? 'Milwaukee' : /^534/.test(z) ? 'Racine' : '')) : '';
+        countyIn.value = c ? c + ' County' : ok ? 'Outside service area (ZIP ' + z + ')' : '';
+        if (oos) oos.hidden = !(ok && !c);
+      };
+      var zq = (location.search.match(/[?&]zip=(\d{5})/) || [])[1];
+      if (zq && !zipIn.value) zipIn.value = zq;
+      zipIn.addEventListener('input', setCounty); zipIn.addEventListener('change', setCounty); setCounty();
+    }
     var syncLoc = function () {
       var other = form.querySelector('input[data-loc][value="Other"]');
       var show = !!(other && other.checked);
-      locOther.hidden = !show;
-      $('#item_location_other').required = show;
-      if (locHidden.value) locField.classList.remove('has-error');
+      if (locOther) locOther.hidden = !show;
+      if ($('#item_location_other')) $('#item_location_other').required = show;
+      if (locField && locHidden.value) locField.classList.remove('has-error');
     };
     Array.prototype.forEach.call(form.querySelectorAll('input[data-loc]'), function (b) { b.addEventListener('change', syncLoc); });
     syncLoc();
@@ -614,7 +636,7 @@ document.addEventListener('DOMContentLoaded', function () {
       submit.textContent = on ? 'Book My Time Slot →' : 'Request My Free Estimate →';
       if (on && !dateIn.min) {
         var t = chicagoToday(); dateIn.min = t; dateIn.max = addDays(t, 30);
-        var timing = $('#preferred_timing').value;
+        var timing = $('#preferred_timing') ? $('#preferred_timing').value : '';
         if (!dateIn.value) dateIn.value = timing && timing.indexOf('As soon') === 0 ? t : addDays(t, 1);
         loadSlots();
       }
@@ -661,7 +683,7 @@ document.addEventListener('DOMContentLoaded', function () {
         for (var i = 0; i < fields.length; i++) {
           if (!fields[i].checkValidity()) { fields[i].reportValidity(); return false; }
         }
-        if (!locHidden.value) {
+        if (locField && !locHidden.value) {
           locField.classList.add('has-error');
           stepErr.textContent = 'Please check at least one place where the items are.'; stepErr.hidden = false;
           locField.scrollIntoView({ block: 'center' });
@@ -697,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function () {
       err.hidden = true;
       setSubject('Call to schedule');
       if (goStep && curStep === 1) { e.preventDefault(); form.querySelector('.step-next').click(); return; }
-      if (!locHidden.value) {
+      if (locField && !locHidden.value) {
         e.preventDefault();
         if (goStep) { goStep(1, false); form.querySelector('.step-next').click(); return; }
         locField.classList.add('has-error');
@@ -743,7 +765,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('form.kk-quote-form').forEach(initForm);
+    document.querySelectorAll('form.kk-quote-form:not(.kk-book-form)').forEach(initForm);
     // Thank-you page
     var box = document.getElementById('booking-confirm');
     if (box) {

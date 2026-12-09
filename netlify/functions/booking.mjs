@@ -117,7 +117,7 @@ const V2_NOTICE_FREE_MINUTES = 30; // ...or within 30 minutes when no job is boo
 const ZIP_COUNTY = {};
 const addZips = (county, list) => list.forEach((z) => { ZIP_COUNTY[z] = county; });
 addZips("Milwaukee", ["53110", "53129", "53130", "53132", "53154", "53172"]);
-addZips("Waukesha", ["53005", "53007", "53017", "53018", "53029", "53045", "53046", "53051", "53056", "53058", "53066", "53069", "53072", "53089", "53103", "53118", "53119", "53122", "53127", "53146", "53149", "53150", "53151", "53153", "53183", "53186", "53187", "53188", "53189"]);
+addZips("Waukesha", ["53005", "53007", "53008", "53017", "53018", "53029", "53045", "53046", "53051", "53052", "53056", "53058", "53064", "53066", "53069", "53072", "53089", "53103", "53118", "53119", "53122", "53127", "53146", "53149", "53150", "53151", "53153", "53183", "53186", "53187", "53188", "53189"]);
 addZips("Ozaukee", ["53004", "53012", "53021", "53024", "53074", "53080", "53092", "53097"]);
 addZips("Racine", ["53105", "53108", "53126", "53139", "53167", "53177", "53182", "53185"]);
 const CITY_COUNTY = [
@@ -142,11 +142,11 @@ export function countyOfText(text) {
   const named = t.match(/\b(Milwaukee|Waukesha|Racine|Ozaukee) County\b/i);
   return named ? named[1][0].toUpperCase() + named[1].slice(1).toLowerCase() : null;
 }
-// Minutes the job blocks on the calendar (owner decisions, Dec 1, 2026)
-//   curbside 1-2 bulky items 30 min; up to 1/4 trailer (incl. 1-2 bulky items inside) 1 h;
-//   over 1/4 up to 1/2 trailer 2 h; over 1/2 up to a full trailer 3 h; more than one load 6 h
+// Minutes the job blocks on the calendar (owner decisions, Dec 9, 2026; the crew app uses this same rule)
+//   up to a 1/4 trailer ($250), which covers 1-2 bulky items, curbside or not: 30 min
+//   over 1/4 up to 3/4 trailer ($550): 1 h; over 3/4 up to a full trailer ($700): 2 h; more than one load 6 h
 //   light demolition 4 h; property cleanout 3 h (6 h if more than one load); size not picked 2 h
-// Customers are shown an ARRIVAL window, not the whole block: 30 min for 30-minute (curbside) jobs,
+// Customers are shown an ARRIVAL window, not the whole block: 30 min for 30-minute jobs,
 // otherwise 1 hour starting at the slot's start time, plus an estimated time on site.
 export function jobMinutes(service, estimate, location) {
   const s = String(service || ""), e = String(estimate || ""), loc = String(location || "");
@@ -155,17 +155,12 @@ export function jobMinutes(service, estimate, location) {
   // The price is the most reliable size signal (calculator items have different real sizes since Nov 30):
   // up to $195 = up to 2 bulky items; up to $250 = up to a 1/4 load; up to $700 = one trailer.
   const multiLoad = (price !== null && price > 700) || (price === null && yards !== null && yards > 14.01);
-  const curbside = /curbside/i.test(e) || /curbside|driveway/i.test(loc);
   if (s === "Light Demolition") return 240;
   if (s === "Property Cleanout") return multiLoad ? 360 : 180;
   if (price === null && yards === null) return 120;
   if (multiLoad) return 360;
-  if (price !== null) {
-    if (curbside && price <= 195) return 30;
-    return price <= 250 ? 60 : price <= 400 ? 120 : 180;
-  }
-  if (curbside && yards <= 2.51) return 30;
-  return yards <= 3.5 ? 60 : yards <= 7.01 ? 120 : 180;
+  if (price !== null) return price <= 250 ? 30 : price <= 550 ? 60 : 120;
+  return yards <= 3.51 ? 30 : yards <= 10.51 ? 60 : 120;
 }
 // Arrival window the customer is promised: 30 min for 30-minute jobs, otherwise 1 hour
 export const arrivalMinutes = (minutes) => (minutes <= 30 ? minutes : 60);
@@ -262,6 +257,10 @@ export default async (req) => {
       if (!validDate(date)) return json({ error: "Pick a date within the next 30 days." }, 400);
 
       const zip = clean(b.zip, 10), county = countyOfZip(zip) || countyOfText(b.county);
+      // Online booking only inside Milwaukee, Waukesha, Racine and Ozaukee Counties (owner, Dec 9, 2026).
+      // The crew app books through /api/crew and is not limited.
+      if (/^\d{5}/.test(zip) && !countyOfZip(zip))
+        return json({ error: `Sorry, ZIP ${zip.slice(0, 5)} is outside our online booking area. Please call or text (414) 388-6289, or request a free estimate and we'll reach out.`, outOfArea: true }, 400);
       let pick, minutes = 0, tok = await token(acct);
       if (b.v === 2) {
         minutes = jobMinutes(service, b.estimate, b.location);

@@ -158,7 +158,7 @@ strong { font-weight: 700; }
 }
 .mobile-drawer.open { display: block; }
 @media (min-width: 1100px) { .mobile-drawer.open { display: none; } }
-.drawer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.drawer-actions { display: grid; grid-template-columns: 0.8fr 1fr 1fr; gap: 0.5rem; }
 
 /* Buttons */
 .btn {
@@ -536,12 +536,13 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 /* Mobile call bar */
 .mobile-sticky-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;
+  display: grid; grid-template-columns: 0.8fr 1fr 1fr; gap: 0.45rem;
   padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
   background: var(--royal-950); border-top: 3px solid var(--gold-400);
   box-shadow: 0 -8px 20px rgba(11, 29, 69, 0.3);
 }
-.mobile-sticky-bar .btn { padding: 0.7rem 0.5rem; font-size: 0.92rem; }
+.mobile-sticky-bar .btn { padding: 0.7rem 0.35rem; font-size: 0.9rem; white-space: nowrap; }
+.mobile-sticky-bar .btn-outline-light { border-color: rgba(255,255,255,0.6); }
 @media (min-width: 768px) { .mobile-sticky-bar { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -954,3 +955,10 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 .addr-opt span { display: block; font-size: 0.8rem; color: var(--muted); }
 .addr-opt:hover, .addr-opt.on { background: var(--royal-50); }
 .addr-google { padding: 5px 12px; font-size: 0.7rem; color: var(--muted); text-align: right; }
+
+/* Free estimate form: shortcuts to Book Now, and the out-of-area note (Dec 2026) */
+.book-prompt{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--gold-100);border:1.5px solid var(--gold-300);border-radius:var(--radius-md);padding:.7rem .9rem;margin:0 0 1rem;color:var(--ink);text-decoration:none;font-size:.9rem;line-height:1.35}
+.book-prompt:hover{border-color:var(--gold-500)}
+.book-prompt-go{flex:none;font-weight:800;color:var(--royal-600);white-space:nowrap}
+.oos-note{font-size:.82rem;line-height:1.4;color:#7a3e0a;background:#fff7ed;border:1px solid #fdba74;border-radius:var(--radius-sm);padding:.45rem .6rem;margin:.4rem 0 0}
+.oos-note[hidden]{display:none}
