@@ -157,6 +157,9 @@ document.addEventListener('click', function (e) {
 <input type="hidden" name="booking_status" value="Contact to schedule" />
 <input type="hidden" name="estimated_price" value="" />
 <input type="hidden" name="booking_slot" value="" />
+<input type="hidden" id="service_county" name="service_county" value="" />
+<input type="hidden" name="preferred_timing" value="" />
+<input type="hidden" name="item_location" value="" />
 <div class="lp-modes" data-book-ui role="radiogroup" aria-label="How would you like to get started?">
 <label class="mode-opt"><input type="radio" name="schedule_method" value="Contact me to schedule" checked /><span class="mode-title">Get a free quote</span><span class="mode-sub">Send details, we reply in about an hour</span></label>
 <label class="mode-opt"><input type="radio" name="schedule_method" value="Book a time slot online" /><span class="mode-title">Book a time slot</span><span class="mode-sub" data-next>Pick your arrival window</span></label>
@@ -168,33 +171,11 @@ document.addEventListener('click', function (e) {
 </div>
 <div class="form-row">
 <div class="form-group"><label for="email" class="form-label">Email <span class="opt">(optional)</span></label><input type="email" id="email" name="email" class="form-control" autocomplete="email" placeholder="you@example.com" /></div>
-<div class="form-group"><label for="service_county" class="form-label">County <span class="opt">(optional)</span></label>
-<select id="service_county" name="service_county" class="form-control"><option value="">Select your county…</option><option>Milwaukee County</option><option>Waukesha County</option><option>Racine County</option><option>Ozaukee County</option></select></div>
 </div>
 <div class="form-row zip-row">
-<div class="form-group"><label for="zip_code" class="form-label">ZIP code *</label><input type="text" id="zip_code" name="zip_code" class="form-control" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="53207" required /></div>
-<div class="form-group quote-only"><label for="preferred_timing" class="form-label">When? <span class="opt">(optional)</span></label>
-<select id="preferred_timing" name="preferred_timing" class="form-control"><option value="">Select timing</option><option>As soon as possible</option><option>Within the next week</option><option>More than a week from now</option><option>Flexible, just getting a price</option></select></div>
+<div class="form-group"><label for="zip_code" class="form-label">ZIP code *</label><input type="text" id="zip_code" name="zip_code" class="form-control" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="53207" required /><div class="oos-note" role="alert" hidden><b>This ZIP is outside our regular service area.</b> We take jobs outside our area on a case-by-case basis. Call or text us to see if we can help: <a href="tel:+14143886289">Call (414) 388-6289</a> · <a href="sms:+14143886289">Text us</a></div></div>
 </div>
-<fieldset class="form-group chip-field loc-field">
-<legend class="form-label">Where are the items? * <span class="opt">(check all that apply)</span></legend>
-<input type="hidden" name="item_location" value="" />
-<div class="check-chips">
-<label class="check-chip"><input type="checkbox" data-loc value="Curbside or driveway" /><span>Curbside or driveway</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Garage" /><span>Garage</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Basement" /><span>Basement</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="First floor" /><span>First floor</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Second floor or higher" /><span>Second floor or higher</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Attic" /><span>Attic</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Backyard or outdoors" /><span>Backyard or outdoors</span></label>
-<label class="check-chip"><input type="checkbox" data-loc value="Other" /><span>Other</span></label>
-</div>
-</fieldset>
-<div class="form-group location-other" hidden>
-<label for="item_location_other" class="form-label">Tell us where the items are</label>
-<input type="text" id="item_location_other" name="item_location_other" class="form-control" placeholder="e.g. 3rd-floor apartment, storage unit, crawl space" />
-</div>
-<div class="form-group"><label for="job_description" class="form-label">What needs to go? *</label><textarea id="job_description" name="job_description" class="form-control" placeholder="e.g. a couch and dresser upstairs, plus an old mower in the garage" required></textarea></div>
+<div class="form-group"><label for="job_description" class="form-label">What are we removing? Include project details *</label><textarea id="job_description" name="job_description" class="form-control" placeholder="e.g. a couch and dresser upstairs, plus an old mower in the garage" required></textarea></div>
 <fieldset class="form-group mini-calc">
 <legend class="form-label">How much stuff is there? <span class="opt">(optional, for a quick quote)</span></legend>
 <div class="size-chips-wrap"><div class="size-chips">
@@ -325,8 +306,8 @@ document.addEventListener('click', function (e) {
   var syncLoc = function () {
     locHidden.value = Array.prototype.filter.call(locBoxes, function (b) { return b.checked; }).map(function (b) { return b.value; }).join(', ');
     var other = form.querySelector('input[data-loc][value="Other"]');
-    var show = !!(other && other.checked); locOther.hidden = !show; locOtherIn.required = show;
-    if (locHidden.value) locField.classList.remove('has-error');
+    var show = !!(other && other.checked); if (locOther) locOther.hidden = !show; if (locOtherIn) locOtherIn.required = show;
+    if (locField && locHidden.value) locField.classList.remove('has-error');
   };
   Array.prototype.forEach.call(locBoxes, function (b) { b.addEventListener('change', syncLoc); });
   syncLoc();
@@ -349,6 +330,23 @@ document.addEventListener('click', function (e) {
   };
   if (curbBox) curbBox.addEventListener('change', syncCurb);
 
+  // County from the ZIP; out-of-area ZIPs can't send or book (owner, Dec 9, 2026). Same ZIP list as /api/booking.
+  var countyIn = $('#service_county'), oosNote = $('.oos-note'), ZC = {}, addZ = function (c, l) { l.forEach(function (z) { ZC[z] = c; }); };
+  addZ('Milwaukee', ['53110','53129','53130','53132','53154','53172']);
+  addZ('Waukesha', ['53005','53007','53008','53017','53018','53029','53045','53046','53051','53052','53056','53058','53064','53066','53069','53072','53089','53103','53118','53119','53122','53127','53146','53149','53150','53151','53153','53183','53186','53187','53188','53189']);
+  addZ('Ozaukee', ['53004','53012','53021','53024','53074','53080','53092','53097']);
+  addZ('Racine', ['53105','53108','53126','53139','53167','53177','53182','53185']);
+  var isOut = function () { return form.classList.contains('is-out-of-area'); };
+  var setCounty = function () {
+    var z = (zip.value || '').trim(), ok = /^\d{5}$/.test(z);
+    var c = ok ? (ZC[z] || (/^532/.test(z) ? 'Milwaukee' : /^534/.test(z) ? 'Racine' : '')) : '';
+    if (countyIn) countyIn.value = c ? c + ' County' : ok ? 'Outside service area (ZIP ' + z + ')' : '';
+    if (oosNote) oosNote.hidden = !(ok && !c);
+    form.classList.toggle('is-out-of-area', !!(ok && !c));
+  };
+  zip.addEventListener('input', setCounty); zip.addEventListener('change', setCounty);
+
+
   // Day data: real availability from /api/booking on the live page, example slots in the preview
   function getDay(date) {
     if (PREVIEW) {
@@ -369,6 +367,7 @@ document.addEventListener('click', function (e) {
 
   function loadSlots() {
     slotField.value = '';
+    if (isOut()) { grid.innerHTML = '<p class="slot-msg">This ZIP is outside our online booking area. Call or text <a href="tel:+14143886289">(414) 388-6289</a>.</p>'; return; }
     if (!dateIn.value) { grid.innerHTML = '<p class="slot-msg">Pick a date to see open times.</p>'; return; }
     grid.innerHTML = '<p class="slot-msg">Checking open times…</p>';
     getDay(dateIn.value).then(function (res) {
@@ -483,7 +482,8 @@ document.addEventListener('click', function (e) {
 
   form.addEventListener('submit', function (e) {
     err.hidden = true;
-    if (!locHidden.value) {
+    if (isOut()) { e.preventDefault(); oosNote.hidden = false; oosNote.scrollIntoView({ block: 'center' }); return; }
+    if (locField && !locHidden.value) {
       e.preventDefault(); locField.classList.add('has-error');
       err.textContent = 'Please check at least one place where the items are.'; err.hidden = false;
       locField.scrollIntoView({ block: 'center' }); return;
