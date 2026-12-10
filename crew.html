@@ -188,6 +188,10 @@ nav b{font-size:13px}
 .ls.New{background:#facc15;color:#102a63}.ls.Contacted{background:#e0e7ff;color:#3730a3}.ls.Booked{background:#1d4ed8;color:#fff}.ls.Completed{background:#dcfce7;color:#166534}.ls.Lost{background:#f1f5f9;color:#64748b}
 .stbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.stbtns button{min-height:38px;border-radius:9px;border:1px solid #c9d7ef;background:#fff;color:#334a75;font-size:11px;font-weight:800;padding:0}
 .stbtns button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.cmap{height:58vh;min-height:320px;border-radius:12px;border:1px solid #d6e2f5;overflow:hidden;background:#e8eefa;z-index:0}
+.clegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#334a75;justify-content:center}.clegend span{display:flex;align-items:center;gap:5px}.clegend i{width:11px;height:11px;border-radius:50%;display:inline-block}.clegend i.big{width:14px;height:14px;background:#fff;border:3px solid #64748b}
+.cdot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chist{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:6px 0;border-bottom:1px solid #eef2f9}.chist b{flex:none;width:78px;color:#0f2557}.chist span{flex:1;color:#334a75}.chist em{font-style:normal;font-size:10px;font-weight:800;background:#dbeafe;color:#1e40af;border-radius:9999px;padding:1px 6px}
 .kv{display:grid;grid-template-columns:118px 1fr;gap:4px 10px;font-size:13px}.kv dt{color:#5b6b8c;font-weight:700;font-size:11.5px;padding-top:1px}.kv dd{margin:0;word-break:break-word;white-space:pre-wrap}
 </style>
 </head>
@@ -253,7 +257,8 @@ nav b{font-size:13px}
     f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
     est: null, counts: {}, curb: false, sendText: true, estVisit: false, noTexts: false, booking: false,
     jobs: [], jobsToday: '', jobDay: null, focus: null, omw: null, leads: [], loadedJobs: false, loadedLeads: false,
-    lt: { list: null, tf: store('kk-lt-tf') || '30', q: '', src: '', page: '', st: '', open: null, form: null, saving: false }
+    lt: { list: null, tf: store('kk-lt-tf') || '30', q: '', src: '', page: '', st: '', open: null, form: null, saving: false },
+    c: { data: null, view: 'list', q: '', county: '', range: 'all', type: '', sort: 'recent', open: null, mapPos: null }
   };
 
   // ---------------- price calculator (same tiers as the website)
@@ -446,10 +451,109 @@ nav b{font-size:13px}
   }
   function tplByKey(k) { return ((S.o.ts || {}).templates || []).filter(function (t) { return t.key === k; })[0]; }
   function sw(id, on, act, val, red) { return '<label class="tg2' + (red ? ' red' : '') + '"><input type="checkbox" id="' + id + '" data-a="' + act + '" data-v="' + esc(val || '') + '"' + (on ? ' checked' : '') + '><i></i></label>'; }
+
+  // ---------------- Customers & map (Office). Data: /api/crew/customers (calendar jobs since Jan 1, 2026, grouped by phone)
+  var CCOL = { Milwaukee: '#1d4ed8', Waukesha: '#16a34a', Racine: '#d97706', Ozaukee: '#7c3aed', Other: '#64748b' };
+  function loadCustomers() {
+    api('customers').then(function (d) {
+      if (d._status === 200) { S.c.data = d; render(); if (d.pending > 0) setTimeout(function () { if (S.o.page === 'customers') loadCustomers(); }, 2500); }
+      else { S.c.data = { error: d.error || 'Couldn’t load customers.' }; render(); }
+    });
+  }
+  function cMonths(ymdStr) { var d = new Date(ymdStr + 'T12:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }); }
+  function cRows() {
+    var C = S.c, list = (C.data && C.data.customers) || [], q = C.q.toLowerCase().trim(), qd = q.replace(/\D/g, '');
+    var t = ymd(today), from = '';
+    if (C.range !== 'all') { var d0 = new Date(today); if (C.range === 'year') from = today.getFullYear() + '-01-01'; else { d0.setDate(d0.getDate() - Number(C.range)); from = ymd(d0); } }
+    return list.filter(function (c) {
+      if (C.county && c.county !== C.county) return false;
+      if (C.type && c.status !== C.type) return false;
+      if (from && !c.jobs.some(function (j) { return j.date >= from && j.date <= t; })) return false;
+      if (!q) return true;
+      var hay = [c.name, c.address, c.city, c.zip, c.county, c.jobs.map(function (j) { return j.what + ' ' + j.service; }).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0 || (qd.length >= 3 && String(c.phone || '').indexOf(qd) >= 0);
+    }).sort(function (a, b) {
+      if (C.sort === 'jobs') return b.done - a.done || (a.lastDate < b.lastDate ? 1 : -1);
+      if (C.sort === 'name') return a.name.localeCompare(b.name);
+      return a.lastDate < b.lastDate ? 1 : -1;
+    });
+  }
+  function customersView() {
+    var C = S.c, head = '<button class="back" data-a="opage" data-v="home">‹ Office</button>';
+    if (!C.data) return head + '<div class="card empty">Loading customers from the calendar…</div>';
+    if (C.data.error) return head + '<div class="card empty">' + esc(C.data.error) + '</div>';
+    var rows = cRows(), all = C.data.customers;
+    var repeat = rows.filter(function (c) { return c.done > 1; }).length, jobsDone = rows.reduce(function (a, c) { return a + c.done; }, 0);
+    var sel = function (k, label, opts) { return '<select data-a="cfil" data-v="' + k + '" aria-label="' + label + '">' + opts.map(function (o) { var val = o[0], txt = o[1]; return '<option value="' + val + '"' + (C[k] === val ? ' selected' : '') + '>' + esc(txt) + '</option>'; }).join('') + '</select>'; };
+    var counties = ['Milwaukee', 'Waukesha', 'Racine', 'Ozaukee', 'Other'].filter(function (k) { return all.some(function (c) { return c.county === k; }); });
+    var out = head +
+      '<div class="seg">' + [['list', 'List'], ['map', 'Map']].map(function (x) { return '<button data-a="cview" data-v="' + x[0] + '" class="' + (C.view === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="otiles"><div class="otile"><b>' + rows.length + '</b><small>customers</small></div><div class="otile"><b>' + repeat + '</b><small>repeat</small></div><div class="otile"><b>' + jobsDone + '</b><small>jobs done</small></div></div>' +
+      '<input id="c-q" data-cq="1" placeholder="Search name, phone, town, ZIP or item" value="' + esc(C.q) + '">' +
+      '<div class="lfil">' + sel('county', 'County', [['', 'All counties']].concat(counties.map(function (k) { return [k, k === 'Other' ? 'Other areas' : k + ' Co.']; }))) +
+        sel('range', 'When', [['all', 'All time'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['year', 'This year']]) +
+        sel('type', 'Type', [['', 'Everyone'], ['Repeat', 'Repeat customers'], ['Customer', 'One job'], ['Upcoming', 'Upcoming only'], ['Estimate only', 'Estimate only']]) + '</div>';
+    if (C.view === 'map') {
+      var pinned = rows.filter(function (c) { return c.lat != null; }).length;
+      return out + '<div id="cmap" class="cmap"></div><div class="clegend">' + counties.map(function (k) { return '<span><i style="background:' + CCOL[k] + '"></i>' + (k === 'Other' ? 'Other' : k) + '</span>'; }).join('') + '<span><i class="big"></i>Repeat</span></div>' +
+        '<div class="hint" style="text-align:center">' + pinned + ' of ' + rows.length + ' on the map' + (C.data.pending ? ' · finding ' + C.data.pending + ' more addresses…' : '') + ' · Tap a dot for details</div>';
+    }
+    out += '<div class="lfil" style="grid-template-columns:1fr"><select data-a="cfil" data-v="sort" aria-label="Sort">' + [['recent', 'Sort: most recent'], ['jobs', 'Sort: most jobs'], ['name', 'Sort: name A–Z']].map(function (o) { return '<option value="' + o[0] + '"' + (C.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    return out + (rows.length ? rows.map(cCard).join('') : '<div class="card empty">' + (all.length ? 'No customers match.' : 'No jobs with a phone or address on the calendar yet.') + '</div>') +
+      '<div class="hint" style="text-align:center">From every Kazzy &amp; Ko job on the calendar since Jan 1, 2026. Lake jobs aren’t included.</div>';
+  }
+  function cCard(c) {
+    var st = c.status === 'Repeat' ? 'Booked' : c.status === 'Customer' ? 'Completed' : c.status === 'Upcoming' ? 'Contacted' : 'Lost';
+    return '<button class="lcard" data-a="copen" data-v="' + esc(c.id) + '"><div class="r1"><i class="cdot" style="background:' + (CCOL[c.county] || CCOL.Other) + '"></i><span class="nm">' + esc(c.name || prettyPhone(c.phone) || 'No name') + '</span><span class="ls ' + st + '">' + esc(c.status === 'Repeat' ? c.done + ' jobs' : c.status) + '</span></div>' +
+      '<div class="r2">' + esc([c.city || c.zip, c.county !== 'Other' ? c.county + ' Co.' : '', (c.next ? 'Next ' + cMonths(c.next) : 'Last ' + cMonths(c.lastDate)), c.jobs[0] && (c.jobs[0].what || c.jobs[0].service)].filter(Boolean).join(' · ')) + '</div></button>';
+  }
+  function cDetail() {
+    var c = ((S.c.data && S.c.data.customers) || []).filter(function (x) { return x.id === S.c.open; })[0]; if (!c) return '';
+    var maps = c.address ? 'https://maps.google.com/?q=' + encodeURIComponent(c.address) : '';
+    return '<div class="ov" data-a="close"><div class="sheet" data-stop><div class="sh"><b style="flex:1;font-size:15px;padding-left:2px">' + esc(c.name || 'Customer') + '</b><button class="x" data-a="close" aria-label="Close">×</button></div><div class="lines">' +
+      '<div class="acts">' + (c.phone ? '<a class="ib" href="tel:+1' + esc(c.phone) + '">' + ICON.call + 'Call</a><a class="ib" href="sms:+1' + esc(c.phone) + '">' + ICON.text + 'Text</a>' : '') + (maps ? '<a class="ib" href="' + maps + '" target="_blank" rel="noopener">📍 Map</a>' : '') + '<button class="ib p" data-a="cbook" data-v="' + esc(c.id) + '">' + ICON.book + 'Book again</button></div>' +
+      '<dl class="kv"><dt>Phone</dt><dd>' + esc(prettyPhone(c.phone) || '—') + '</dd><dt>Address</dt><dd>' + esc(c.address || '—') + '</dd><dt>County</dt><dd>' + esc(c.county === 'Other' ? 'Outside the 4 counties' : c.county) + '</dd><dt>Customer since</dt><dd>' + esc(cMonths(c.firstDate)) + '</dd><dt>Jobs done</dt><dd>' + c.done + (c.total ? ' · $' + c.total.toLocaleString() + ' noted on the calendar' : '') + '</dd></dl>' +
+      '<div><div class="lb">HISTORY</div>' + c.jobs.map(function (j) {
+        return '<div class="chist"><b>' + esc(cMonths(j.date)) + '</b><span>' + esc([j.estimate ? 'Estimate visit' : j.service, j.what, j.price].filter(Boolean).join(' · ')) + '</span>' + (j.upcoming ? '<em>upcoming</em>' : '') + '</div>';
+      }).join('') + '</div></div></div></div>';
+  }
+  var LEAF = null;
+  function leaflet(cb) {
+    if (window.L) return cb();
+    if (LEAF) { LEAF.push(cb); return; }
+    LEAF = [cb];
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    var js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    js.onload = function () { var q = LEAF; LEAF = []; q.forEach(function (f) { f(); }); };
+    js.onerror = function () { var el = $('#cmap'); if (el) el.innerHTML = '<div class="empty">The map couldn’t load. Check your connection.</div>'; };
+    document.head.appendChild(js);
+  }
+  var CMAP = null;
+  function drawMap() {
+    var el = $('#cmap'); if (!el) return;
+    leaflet(function () {
+      el = $('#cmap'); if (!el || !window.L) return;
+      if (CMAP) { try { CMAP.remove(); } catch (e) {} }
+      CMAP = L.map(el, { zoomControl: true, attributionControl: true });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(CMAP);
+      var pts = [];
+      cRows().forEach(function (c) {
+        if (c.lat == null) return;
+        pts.push([c.lat, c.lng]);
+        L.circleMarker([c.lat, c.lng], { radius: c.done > 1 ? 9 : 6, weight: c.done > 1 ? 3 : 1.5, color: '#fff', fillColor: CCOL[c.county] || CCOL.Other, fillOpacity: 0.9 })
+          .addTo(CMAP).on('click', function () { S.c.open = c.id; S.overlay = 'cust'; render(); });
+      });
+      if (S.c.mapPos) CMAP.setView(S.c.mapPos.c, S.c.mapPos.z);
+      else if (pts.length) CMAP.fitBounds(pts, { padding: [24, 24], maxZoom: 12 });
+      else CMAP.setView([43.0389, -88.12], 9);
+      CMAP.on('moveend', function () { S.c.mapPos = { c: CMAP.getCenter(), z: CMAP.getZoom() }; });
+    });
+  }
   function officeView() {
     var o = S.o, h = o.home;
     if (o.page === 'texts') return textsView();
     if (o.page === 'auto') return autoView();
+    if (o.page === 'customers') return customersView();
     var next = o.next ? o.next.items.filter(function (i) { return !i.skipped && i.at.indexOf('Today') === 0; }).length : '…';
     var card = function (page, icon, title, sub, soon) { return '<button class="ocard' + (soon ? ' soon' : '') + '" data-a="opage" data-v="' + page + '"><span class="ic">' + icon + '</span><span><b>' + title + '</b><span>' + sub + '</span></span><span class="go">' + (soon ? 'SOON' : '›') + '</span></button>'; };
     return (h && h.paused ? '<div class="banner">All automatic texts are paused. Turn them back on in Texts.</div>' : '') +
@@ -457,7 +561,7 @@ nav b{font-size:13px}
       card('texts', '💬', 'Texts', 'Upcoming, sent log, and edit every automatic text') +
       card('auto', '⚙️', 'Automations & documents', 'What runs on its own, plus every report and doc') +
       card('money', '💵', 'Money', 'Weekly profit split, revenue and expenses', true) +
-      card('customers', '📍', 'Customers & map', 'Every customer, their history, and a map', true) +
+      card('customers', '📍', 'Customers & map', 'Every customer, their history, and a map') +
       card('leads', '📈', 'Leads & traffic', 'Where leads come from, website visits and Google rankings', true);
   }
   function textsView() {
@@ -620,6 +724,7 @@ nav b{font-size:13px}
       return '<button data-a="tab" data-v="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><small class="' + (t[0] === 'leads' && w ? 'red' : '') + '">' + t[2] + '</small></button>'; }).join('') + '</nav>';
   }
   function overlayView() {
+    if (S.overlay === 'cust') return cDetail();
     if (S.overlay === 'phase') {
       var P = PHASES.filter(function (p) { return p.key === S.phase; })[0];
       return '<div class="ov" data-a="close"><div class="sheet" data-stop><div class="sh">' + PHASES.map(function (p) { return '<button class="pill' + (p.key === S.phase ? ' on' : '') + '" data-a="phase" data-v="' + p.key + '">' + p.label + '</button>'; }).join('') +
@@ -674,6 +779,7 @@ nav b{font-size:13px}
     if (keep) $('main').scrollTop = keep;
     if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
     renderSug();
+    if (S.auth && S.tab === 'office' && S.o.page === 'customers' && S.c.view === 'map' && S.c.data && !S.c.data.error) drawMap();
   }
 
   // ---------------- events
@@ -745,7 +851,8 @@ nav b{font-size:13px}
         S.tab = 'book'; render(); loadSlots(); return;
       case 'opage':
         e.preventDefault();
-        if (['money', 'customers', 'leads'].indexOf(v) >= 0) { toast('Coming in the next update.'); return; }
+        if (['money', 'leads'].indexOf(v) >= 0) { toast('Coming in the next update.'); return; }
+        if (v === 'customers') loadCustomers();
         S.o.page = v; S.o.edit = null;
         if (v === 'texts') loadTexts(); if (v === 'auto' || v === 'home') loadOffice();
         break;
@@ -778,6 +885,12 @@ nav b{font-size:13px}
         return;
       case 'lttf': S.lt.tf = v; store('kk-lt-tf', v); break;
       case 'ltopen': S.lt.open = v; S.overlay = 'ltlead'; break;
+      case 'cview': S.c.view = v; S.c.mapPos = null; break;
+      case 'copen': S.c.open = v; S.overlay = 'cust'; break;
+      case 'cbook':
+        var cc = ((S.c.data && S.c.data.customers) || []).filter(function (x) { return x.id === v; })[0];
+        if (cc) { reset(); S.f.name = cc.name || ''; S.f.phone = prettyPhone(cc.phone || ''); S.f.addr = cc.address || ''; S.f.zip = cc.zip || ''; S.f.county = cc.county !== 'Other' ? cc.county + ' County' : ''; S.f.heard = 'Used you before'; }
+        S.overlay = null; S.tab = 'book'; render(); loadSlots(); return;
       case 'ltnew': S.lt.form = { channel: 'Google LSA', full_name: '', phone: '', service_type: 'Junk Removal', estimated_price: '', lead_source: 'Google LSA', heard_about: '', notes: '', status: 'New' }; S.overlay = 'ltlog'; break;
       case 'ltch': S.lt.form.channel = v; if (v === 'Google LSA') S.lt.form.lead_source = 'Google LSA'; else if (S.lt.form.lead_source === 'Google LSA') S.lt.form.lead_source = 'Organic/Direct'; break;
       case 'ltsave':
@@ -807,6 +920,7 @@ nav b{font-size:13px}
   document.addEventListener('input', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('data-t')) { S.o.drafts[e.target.getAttribute('data-t')] = e.target.value; render(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-lq')) { S.lt.q = e.target.value; render(); return; }
+    if (e.target.getAttribute && e.target.getAttribute('data-cq')) { S.c.q = e.target.value; S.c.mapPos = null; render(); return; }
     var lfk = e.target.getAttribute && e.target.getAttribute('data-lf'); if (lfk && S.lt.form) { S.lt.form[lfk] = e.target.value; return; }
     var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
     if (f === 'addr') { onAddr(e.target.value); return; }
@@ -818,6 +932,7 @@ nav b{font-size:13px}
     if (f === 'heard') { S.f.heard = t.value; return; }
     if (t.getAttribute('data-lf') && S.lt.form) { S.lt.form[t.getAttribute('data-lf')] = t.value; return; }
     if (a === 'ltfil') { S.lt[t.getAttribute('data-v')] = t.value; render(); return; }
+    if (a === 'cfil') { S.c[t.getAttribute('data-v')] = t.value; S.c.mapPos = null; render(); return; }
     if (f === 'zip') return;
     if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; if (k === 'estVisit') { S.slot = null; render(); loadSlots(); } else render(); }
     else if (a === 'opause') {

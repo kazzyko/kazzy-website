@@ -8,6 +8,7 @@
 //   GET  /api/crew/leads                       -> website "call me" leads not booked or dismissed
 //   POST /api/crew/lead-done  {id}             -> remove a lead from the Callbacks list
 //   GET|POST|PATCH /api/crew/lead-tracker      -> Lead Tracker (see netlify/lib/office.mjs)
+//   GET  /api/crew/customers  -> every customer from the calendar, grouped, with map pins (netlify/lib/customers.mjs)
 //
 // Netlify environment variables: CREW_PIN (the login PIN), plus the ones the booking form and
 // texts already use (GOOGLE_SERVICE_ACCOUNT, GOOGLE_CALENDAR_ID, GMAIL_APP_PASSWORD, PING_TO).
@@ -22,6 +23,7 @@ import { TZ, at, account, token, dayBlocks, dayLabel, hm, minOf, jobMinutes, sta
 import { buildText } from "./submission-created.mjs";
 import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
 import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
+import { buildCustomers, addPins } from "../lib/customers.mjs";
 import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog, leadTracker, logLead, updateLead } from "../lib/office.mjs";
 
 const COOKIE = "kkcrew";
@@ -291,6 +293,17 @@ export default async (req) => {
 
     // ---------- Office (owner request, Dec 4, 2026): home, texts, automations & documents
     const reply = (r) => json(r.body, r.status);
+    if (route === "customers" && req.method === "GET") {
+      // Every Kazzy & Ko calendar job since Jan 1, 2026 (plus booked jobs up to 90 days ahead), grouped into customers
+      const today = todayChicago();
+      const days = Math.ceil((Date.parse(today) - Date.parse("2026-01-01")) / 864e5) + 90;
+      const events = await listEvents(await token(acct), "2026-01-01", days);
+      const jobs = events.filter((ev) => ev.status !== "cancelled" && ev.start?.dateTime && ev.end?.dateTime &&
+        !LAKE_COLORS.has(String(ev.colorId || "")) && (phoneOf(ev) || ev.location)).map(jobOf);
+      const customers = buildCustomers(jobs, today, countyOfZip, countyOfText);
+      const pending = await addPins(customers);
+      return json({ customers, pending, since: "2026-01-01" });
+    }
     if (route === "office" && req.method === "GET") {
       const today = todayChicago();
       const events = await listEvents(await token(acct), today, 1);
