@@ -470,7 +470,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var cm = $('#contact_method'), em = $('#email');
     if (cm && em) {
       var syncCm = function () {
-        var need = cm.value === 'Email'; em.required = need;
+        var need = cm.value === 'Email'; em.required = need || em.hasAttribute('data-always-req');
         var opt = em.closest('.form-group').querySelector('.opt'); if (opt) opt.textContent = need ? '(required for email)' : '(optional)';
       };
       cm.addEventListener('change', syncCm); syncCm();
@@ -845,7 +845,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form.kk-simple-form').forEach(initSimpleForm);
     document.querySelectorAll('form:not(.kk-simple-form) #contact_method').forEach(function (cm) {
       var em = cm.form && cm.form.querySelector('#email'); if (!em) return;
-      var sync = function () { var need = cm.value === 'Email'; em.required = need;
+      var sync = function () { var need = cm.value === 'Email'; em.required = need || em.hasAttribute('data-always-req');
         var o = em.closest('.form-group').querySelector('.opt'); if (o) o.textContent = need ? '(required for email)' : '(optional)'; };
       cm.addEventListener('change', sync); sync();
     });
