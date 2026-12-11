@@ -843,6 +843,12 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form.kk-quote-form:not(.kk-book-form):not(.kk-simple-form)').forEach(initForm);
     document.querySelectorAll('form.kk-simple-form').forEach(initSimpleForm);
+    document.querySelectorAll('form:not(.kk-simple-form) #contact_method').forEach(function (cm) {
+      var em = cm.form && cm.form.querySelector('#email'); if (!em) return;
+      var sync = function () { var need = cm.value === 'Email'; em.required = need;
+        var o = em.closest('.form-group').querySelector('.opt'); if (o) o.textContent = need ? '(required for email)' : '(optional)'; };
+      cm.addEventListener('change', sync); sync();
+    });
     // Thank-you page
     var box = document.getElementById('booking-confirm');
     if (box) {
