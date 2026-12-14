@@ -134,7 +134,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 
 /* ---------- Office (Dec 4, 2026) */
 .otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.otile{background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:8px;text-align:center}
+.otile{background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:8px;text-align:center;font:inherit;color:inherit;width:100%;cursor:pointer}
 .otile b{display:block;font:800 22px 'Plus Jakarta Sans',sans-serif;color:#0f2557;line-height:1.1}.otile small{font-size:11px;color:#5b6b8c;font-weight:700}
 .ocard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #d6e2f5;border-radius:12px;padding:12px;color:#0f2557;min-height:64px}
 .ocard .ic{width:38px;height:38px;border-radius:10px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;flex:none;font-size:19px}
@@ -613,7 +613,11 @@ nav b{font-size:13px}
     var next = o.next ? o.next.items.filter(function (i) { return !i.skipped && i.at.indexOf('Today') === 0; }).length : '…';
     var card = function (page, icon, title, sub, soon) { return '<button class="ocard' + (soon ? ' soon' : '') + '" data-a="opage" data-v="' + page + '"><span class="ic">' + icon + '</span><span><b>' + title + '</b><span>' + sub + '</span></span><span class="go">' + (soon ? 'SOON' : '›') + '</span></button>'; };
     return (h && h.paused ? '<div class="banner">All automatic texts are paused. Turn them back on in Texts.</div>' : '') +
-      '<div class="otiles"><div class="otile"><b>' + (h ? h.jobsToday : '…') + '</b><small>jobs today</small></div><div class="otile"><b>' + next + '</b><small>auto texts today</small></div><div class="otile"><b style="' + (h && h.callbacks ? 'color:#b91c1c' : '') + '">' + (h ? h.callbacks : '…') + '</b><small>callbacks</small></div></div>' +
+      // Tiles are shortcuts: jobs → Jobs tab, auto texts → Office → Texts, callbacks → Callbacks tab. The callbacks
+      // number is the same list the Callbacks tab shows (leads already booked are left out).
+      '<div class="otiles"><button class="otile" data-a="tab" data-v="jobs"><b>' + (h ? h.jobsToday : '…') + '</b><small>jobs today</small></button>' +
+      '<button class="otile" data-a="opage" data-v="texts"><b>' + next + '</b><small>auto texts today</small></button>' +
+      (function () { var cb = S.loadedLeads ? S.leads.length : (h ? h.callbacks : '…'); return '<button class="otile" data-a="tab" data-v="leads"><b style="' + (cb ? 'color:#b91c1c' : '') + '">' + cb + '</b><small>callbacks</small></button>'; })() + '</div>' +
       card('texts', '💬', 'Texts', 'Upcoming, sent log, and edit every automatic text') +
       card('auto', '⚙️', 'Automations & documents', 'What runs on its own, plus every report and doc') +
       card('money', '💵', 'Money', 'Weekly profit split, revenue and expenses', true) +
