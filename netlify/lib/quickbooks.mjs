@@ -15,8 +15,24 @@
 import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
-const AUTH_URL = "https://appcenter.intuit.com/connect/oauth2";
-const TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
+// OAuth endpoints come from Intuit's discovery document (cached 24 hours); the values below are only a fallback
+// if Intuit's discovery document can't be reached.
+const DISCOVERY = () => `https://developer.api.intuit.com/.well-known/${String(process.env.QBO_ENV || "").toLowerCase() === "sandbox" ? "openid_sandbox_configuration" : "openid_configuration"}`;
+const FALLBACK = { authorization_endpoint: "https://appcenter.intuit.com/connect/oauth2", token_endpoint: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+  revocation_endpoint: "https://developer.api.intuit.com/v2/oauth2/tokens/revoke" };
+let discovered = null;
+async function endpoints() {
+  if (discovered && discovered.until > Date.now()) return discovered;
+  try {
+    const r = await fetch(DISCOVERY(), { headers: { Accept: "application/json" } });
+    const d = r.ok ? await r.json() : null;
+    if (d?.authorization_endpoint && d?.token_endpoint) {
+      discovered = { authorization_endpoint: d.authorization_endpoint, token_endpoint: d.token_endpoint, revocation_endpoint: d.revocation_endpoint || FALLBACK.revocation_endpoint, until: Date.now() + 864e5 };
+      return discovered;
+    }
+  } catch (e) { console.log("Intuit discovery document failed:", e.message); }
+  return { ...FALLBACK, until: 0 };
+}
 const SCOPE = "com.intuit.quickbooks.accounting";
 export const REDIRECT = "https://kazzykohauling.com/api/crew/qbo/callback";
 const sandbox = () => String(process.env.QBO_ENV || "").toLowerCase() === "sandbox";
@@ -69,7 +85,7 @@ export async function connectUrl() {
   const state = crypto.randomBytes(18).toString("base64url");
   await store().setJSON(`state_${state}`, { at: Date.now() });
   const q = new URLSearchParams({ client_id: process.env.QBO_CLIENT_ID, response_type: "code", scope: SCOPE, redirect_uri: REDIRECT, state });
-  return `${AUTH_URL}?${q}`;
+  return `${(await endpoints()).authorization_endpoint}?${q}`;
 }
 // Intuit sends the browser back here. The crew login cookie is not sent on this cross-site redirect, so the
 // one-time state saved by connectUrl() (good for 15 minutes) is what proves the request started in the crew app.
@@ -81,7 +97,7 @@ export async function finishConnect(params) {
   if (!saved || Date.now() - saved.at > 15 * 60000) return { ok: false, msg: "That link expired. Go back to the crew app and tap Connect QuickBooks again." };
   if (!code || !realmId) return { ok: false, msg: "QuickBooks didn't send back a company. Try again." };
   if (!sandbox() && realmId !== COMPANY_ID()) return { ok: false, msg: "That's not the Kazzy & Ko Hauling QuickBooks company, so it wasn't connected. Sign in to QuickBooks with the Kazzy & Ko Hauling company and try again." };
-  const res = await fetch(TOKEN_URL, { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+  const res = await fetch((await endpoints()).token_endpoint, { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: REDIRECT }) });
   if (!res.ok) return { ok: false, msg: `QuickBooks refused the connection (${res.status}). Try again.` };
   const t = await res.json();
@@ -105,7 +121,7 @@ export async function status() {
 }
 export async function disconnect() {
   const c = await getConn();
-  if (c?.refresh) await fetch("https://developer.api.intuit.com/v2/oauth2/tokens/revoke", { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ token: c.refresh }) }).catch(() => {});
+  if (c?.refresh) await fetch((await endpoints()).revocation_endpoint, { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ token: c.refresh }) }).catch(() => {});
   await store().delete("conn");
 }
 
@@ -115,7 +131,7 @@ async function accessToken(force) {
   const s = store(), c = await getConn();
   if (!c?.refresh) throw new NotConnected("QuickBooks isn't connected. Office → Connect QuickBooks.");
   if (!force && c.access && c.accessExp > Date.now()) return c;
-  const res = await fetch(TOKEN_URL, { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+  const res = await fetch((await endpoints()).token_endpoint, { method: "POST", headers: { Authorization: basic(), Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: c.refresh }) });
   if (!res.ok) {
     if (res.status === 400 || res.status === 401) { await putConn({ ...c, refreshExp: 1 }); throw new NotConnected("The QuickBooks connection expired. Office → Connect QuickBooks to reconnect."); }
