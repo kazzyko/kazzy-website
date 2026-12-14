@@ -253,6 +253,7 @@ nav b{font-size:13px}
   // ---------------- state
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var S = {
+    qb: null, inv: null,
     auth: null, tab: 'book', by: store('kk-by') || 'Ben', toast: '', overlay: null, phase: 'greet', tool: 'prices', checks: {}, o: { page: 'home', ttab: 'next', atab: 'auto', drafts: {}, edit: null, logQ: '', logLimit: 30, openLog: null },
     day: today, month: new Date(today.getFullYear(), today.getMonth(), 1), slots: [], slotsMsg: 'Loading times…', minutes: 120, onsite: 'about 2 hours', slot: null,
     f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
@@ -308,7 +309,60 @@ nav b{font-size:13px}
   function loadJobs() { api('jobs').then(function (d) { if (d._status === 200) { S.jobs = d.jobs; S.jobsToday = d.today; if (!S.jobDay) S.jobDay = d.today; S.loadedJobs = true; render(); } }); }
   function loadLeads() { api('leads').then(function (d) { if (d._status === 200) { S.leads = d.leads; S.loadedLeads = true; render(); } }); }
   function boot() {
-    api('me').then(function (d) { S.auth = d._status === 200; render(); if (S.auth) { loadSlots(); loadJobs(); loadLeads(); loadTracker(); } });
+    api('me').then(function (d) { S.auth = d._status === 200; render(); if (S.auth) { loadSlots(); loadJobs(); loadLeads(); loadTracker(); loadQb(); } });
+  }
+  // QuickBooks (Dec 14, 2026): when connected, the Invoice button creates the invoice directly
+  var QB_SERVICES = ['Junk Removal', 'Demolition', 'Shed Demolition', 'Hot tub demolition', 'Rocks & Concrete Removal', 'Snow Removal', 'Leaf & debris removal', 'Aquatic Weed Removal'];
+  function loadQb() { api('qbo/status').then(function (d) { if (d._status === 200) { S.qb = d; render(); } }); }
+  function readInv() {
+    if (!S.inv) return;
+    ['name', 'phone', 'address', 'description', 'amount', 'service'].forEach(function (k) { var el = $('#inv-' + k); if (el) S.inv[k] = el.value; });
+  }
+  function sendInv(extra) {
+    readInv();
+    var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, service: I.service, by: S.by };
+    for (var k in extra) body[k] = extra[k];
+    I.busy = true; I.choose = null; I.dup = null; render();
+    api('qbo/invoice', body).then(function (d) {
+      I.busy = false;
+      if (d._status === 200) { I.done = d; var j = S.jobs.filter(function (x) { return x.id === I.jobId; })[0]; if (j) j.invoice = { number: d.number, total: d.total, link: d.link }; }
+      else if (d.choose) I.choose = d.choose;
+      else if (d.duplicate) I.dup = d.duplicate;
+      else { toast(d.error || 'Couldn’t create the invoice.'); if (d.connect) loadQb(); }
+      render();
+    });
+  }
+  function invView() {
+    var I = S.inv, head = function (t) { return '<div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font-size:15px">' + t + '</b><button class="x" data-a="close" aria-label="Close">×</button></div>'; };
+    var box = function (inner) { return '<div class="ov c" data-a="close"><div class="sheet" data-stop style="overflow-y:auto">' + inner + '</div></div>'; };
+    if (I.done) {
+      var D = I.done;
+      return box(head('✓ Invoice created') + '<div style="text-align:center;padding:6px 0 10px"><div style="font-size:30px;font-weight:800;color:#0f2557">#' + esc(D.number) + '</div>' +
+        '<div style="font-size:15px;margin-top:2px"><b>$' + Number(D.total).toFixed(2) + '</b> · ' + esc(D.customer) + '</div>' +
+        '<div style="font-size:12px;color:#5b6b8c;margin-top:4px">' + esc(D.item || '') + (D.newCustomer ? ' · new customer added' : '') + ' · card payments on · not sent</div></div>' +
+        '<a class="btnp" href="' + esc(D.link) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open in QuickBooks</a>' +
+        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.45;margin-top:10px;color:#334a75">To tap to pay: QuickBooks app → <b>Sales → Invoices</b> → <b>#' + esc(D.number) + '</b> → <b>Take payment</b>.</div>');
+    }
+    if (I.choose) {
+      return box(head('Which ' + esc(I.name) + '?') + '<div style="font-size:12px;color:#5b6b8c;margin-bottom:8px">QuickBooks has a customer with this name but a different phone number.</div>' +
+        I.choose.map(function (c) { return '<button class="btn2" data-a="invpick" data-v="' + esc(c.id) + '" style="width:100%;text-align:left;margin-bottom:6px;padding:8px 10px"><b>' + esc(c.name) + '</b><br><small>' + esc([c.phone, c.address].filter(Boolean).join(' · ') || 'No phone or address') + '</small></button>'; }).join('') +
+        '<button class="btnp" data-a="invnew" style="width:100%">New customer: ' + esc(I.name) + '</button>');
+    }
+    if (I.dup) {
+      var U = I.dup;
+      return box(head('Already invoiced today?') + '<div style="font-size:14px;line-height:1.45;margin-bottom:10px">' + esc(U.customer) + ' already has invoice <b>#' + esc(U.number) + '</b> for <b>$' + Number(U.total).toFixed(2) + '</b> today.</div>' +
+        '<a class="btnp" href="' + esc(U.link) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:6px">Open #' + esc(U.number) + '</a>' +
+        '<button class="btn2" data-a="invforce" style="width:100%">Create another one anyway</button>');
+    }
+    var f = function (k, label, ph, type, span) { return '<div' + (span ? ' class="span2"' : '') + '><label class="lb" for="inv-' + k + '">' + label + '</label><input id="inv-' + k + '"' + (type ? ' type="' + type + '" inputmode="' + (type === 'tel' ? 'tel' : 'decimal') + '"' : '') + ' value="' + esc(I[k]) + '" placeholder="' + ph + '"></div>'; };
+    return box(head('Invoice for card payment') +
+      '<div class="form" style="padding:0">' + f('name', 'NAME', 'Jane Smith', '', true) + f('phone', 'PHONE', '414-555-0123', 'tel') +
+      '<div><label class="lb" for="inv-amount">AMOUNT ($)</label><input id="inv-amount" type="text" inputmode="decimal" value="' + esc(I.amount) + '" placeholder="200" style="font-weight:800;font-size:17px"></div>' +
+      f('address', 'SERVICE ADDRESS', 'Street, City, WI ZIP', '', true) +
+      '<div class="span2"><label class="lb" for="inv-service">SERVICE</label><select id="inv-service">' + QB_SERVICES.map(function (x) { return '<option' + (I.service === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
+      f('description', 'WHAT WE HAULED (shows on the invoice)', 'Couch, loveseat', '', true) + '</div>' +
+      '<div style="font-size:12px;color:#5b6b8c;margin:8px 0">Due on receipt, card payments on. Nothing is sent to the customer.</div>' +
+      '<div style="display:flex;gap:6px"><button class="btn2" data-a="close" style="flex:1">Cancel</button><button class="btnp" data-a="invgo" style="flex:2"' + (I.busy ? ' disabled' : '') + '>' + (I.busy ? 'Creating…' : 'Create invoice') + '</button></div>');
   }
 
   // ---------------- address suggestions (Google, via /api/places)
@@ -411,7 +465,7 @@ nav b{font-size:13px}
         a(tel, ICON.call, 'Call') + a(sms, ICON.text, 'Text') + a(maps, ICON.maps, 'Maps') +
         (j.phone && !j.noTexts ? '<button class="ib p" data-a="omw" data-v="' + esc(j.id) + '">' + ICON.truck + (j.omwSent ? 'Sent ✓' : 'On way') + '</button>' : '<button class="ib mute" disabled>' + ICON.truck + 'No text</button>') +
         '<button class="ib" data-a="receipt" data-v="' + esc(j.id) + '">' + ICON.receipt + 'Receipt</button>' +
-        '<button class="ib" data-a="invoice" data-v="' + esc(j.id) + '">' + ICON.invoice + 'Invoice</button></div></div>';
+        '<button class="ib' + (j.invoice ? ' p' : '') + '" data-a="invoice" data-v="' + esc(j.id) + '">' + ICON.invoice + (j.invoice ? '#' + esc(j.invoice.number) + ' ✓' : 'Invoice') + '</button></div></div>';
     }).join('');
   }
   function leadsView() {
@@ -564,7 +618,16 @@ nav b{font-size:13px}
       card('auto', '⚙️', 'Automations & documents', 'What runs on its own, plus every report and doc') +
       card('money', '💵', 'Money', 'Weekly profit split, revenue and expenses', true) +
       card('customers', '📍', 'Customers & map', 'Every customer, their history, and a map') +
+      qbCard() +
       card('leads', '📈', 'Leads & traffic', 'Where leads come from, website visits and Google rankings', true);
+  }
+  function qbCard() {
+    var q = S.qb;
+    if (!q) return '';
+    var shell = function (sub, right) { return '<div class="ocard"><span class="ic">🧾</span><span style="flex:1"><b>QuickBooks</b><span>' + sub + '</span></span>' + right + '</div>'; };
+    if (!q.configured) return shell('Not set up yet: add the Intuit keys in Netlify. Until then, Invoice copies a line for Claude.', '');
+    if (q.connected) return shell('Connected' + (q.company ? ' to ' + esc(q.company) : '') + (q.sandbox ? ' (TEST company)' : '') + '. Invoice creates card invoices directly.', '<button class="mini" data-a="qbdisc">Disconnect</button>');
+    return shell(q.expired ? 'The connection expired. Reconnect to keep the Invoice button working.' : 'Connect once so the Invoice button creates invoices by itself.', '<a class="btnp" href="/api/crew/qbo/connect" style="display:flex;align-items:center;text-decoration:none;font-size:13px;padding:0 12px;min-height:38px">Connect</a>');
   }
   function textsView() {
     var o = S.o, ts = o.ts;
@@ -758,6 +821,7 @@ nav b{font-size:13px}
         '<div style="display:flex;gap:6px;margin-top:6px"><input id="omw-min" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom, e.g. 28" aria-label="Custom minutes" style="flex:1;min-width:0"><span style="align-self:center;font-size:13px;color:#5b6b8c">min</span><button class="btnp" data-a="sendomwc" style="padding:0 14px">Send</button></div>' +
         '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about [time]. See you soon!”</div></div></div>';
     }
+    if (S.overlay === 'inv' && S.inv) return invView();
     if (S.overlay === 'ltlead') return ltDetail();
     if (S.overlay === 'ltlog' && S.lt.form) return ltForm();
     return '';
@@ -811,13 +875,20 @@ nav b{font-size:13px}
         api('login', { pin: pin }).then(function (d) { if (d._status === 200) { S.auth = true; render(); loadSlots(); loadJobs(); loadLeads(); } else { var er = $('#perr'); if (er) er.textContent = d.error || 'Wrong PIN.'; } });
         return;
       case 'by': S.by = v; store('kk-by', v); break;
-      case 'tab': S.tab = v; S.overlay = null; if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
+      case 'tab': S.tab = v; S.overlay = null; if (v === 'office') loadQb(); if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
       case 'size': var z = SIZES[Number(v)]; S.est = { price: z[1], tier: z[0], yd: 0, n: 1, names: '' }; S.curb = !!z[2]; S.overlay = null; render(); loadSlots(); return;
       case 'tool': S.tool = v; break;
-      case 'close': S.overlay = null; break;
+      case 'close': S.overlay = null; S.inv = null; break;
+      case 'invgo': sendInv({}); return;
+      case 'invpick': sendInv({ customerId: v }); return;
+      case 'invnew': sendInv({ newCustomer: true }); return;
+      case 'invforce': sendInv({ force: true, customerId: '' }); return;
+      case 'qbdisc':
+        if (!window.confirm('Disconnect QuickBooks? The Invoice button goes back to copying a line for Claude.')) return;
+        api('qbo/disconnect', {}).then(function () { toast('QuickBooks disconnected.'); loadQb(); }); return;
       case 'phase': S.overlay = 'phase'; S.phase = v; break;
       case 'cal': S.overlay = 'cal'; S.month = new Date(S.day.getFullYear(), S.day.getMonth(), 1); break;
       case 'month': S.month = new Date(S.month.getFullYear(), S.month.getMonth() + Number(v), 1); break;
@@ -847,6 +918,14 @@ nav b{font-size:13px}
         (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast('Copied. Paste it into Claude and fill in the amount and payment.'); }, function () { window.prompt('Copy this and paste it into Claude:', msg); });
         return;
       case 'invoice':
+        if (S.qb && S.qb.connected) {
+          var jq = S.jobs.filter(function (x) { return x.id === v; })[0];
+          S.inv = { jobId: jq.id, name: jq.name, phone: jq.phone ? prettyPhone(jq.phone) : '', address: jq.address, email: jq.email || '', description: jq.what || '',
+            amount: (jq.price || '').replace(/[^\d.]/g, ''), service: jq.service || 'Junk Removal' };
+          if (jq.invoice) S.inv.done = { number: jq.invoice.number, total: jq.invoice.total, link: jq.invoice.link, customer: jq.name };
+          S.overlay = 'inv'; break;
+        }
+        // Not connected to QuickBooks yet (Office → QuickBooks): fall back to copying the line for Claude.
         // Card jobs: Claude drafts a QuickBooks invoice (card payments on) so the crew can open it in the QuickBooks app and tap to pay.
         var ji = S.jobs.filter(function (x) { return x.id === v; })[0];
         var imsg = 'invoice ' + ji.name + ', ' + (ji.phone ? prettyPhone(ji.phone) + ', ' : '') + (ji.address ? ji.address + ', ' : '') + (ji.what || ji.title) + ', ' + (ji.price || '$[amount]') + ', card - tap to pay now, don\u2019t send';
@@ -926,6 +1005,7 @@ nav b{font-size:13px}
     render();
   });
   document.addEventListener('input', function (e) {
+    if (S.inv && e.target.id && e.target.id.indexOf('inv-') === 0) S.inv[e.target.id.slice(4)] = e.target.value;
     if (e.target.getAttribute && e.target.getAttribute('data-t')) { S.o.drafts[e.target.getAttribute('data-t')] = e.target.value; render(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-lq')) { S.lt.q = e.target.value; render(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-cq')) { S.c.q = e.target.value; S.c.mapPos = null; render(); return; }
@@ -935,6 +1015,7 @@ nav b{font-size:13px}
     S.f[f] = e.target.value;
   });
   document.addEventListener('change', function (e) {
+    if (S.inv && e.target.id === 'inv-service') S.inv.service = e.target.value;
     var t = e.target, a = t.getAttribute('data-a'), f = t.getAttribute('data-f');
     if (f === 'svc') { S.f.svc = t.value; S.slot = null; loadSlots(); return; }
     if (f === 'heard') { S.f.heard = t.value; return; }

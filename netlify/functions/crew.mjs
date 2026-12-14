@@ -9,6 +9,8 @@
 //   POST /api/crew/lead-done  {id}             -> remove a lead from the Callbacks list
 //   GET|POST|PATCH /api/crew/lead-tracker      -> Lead Tracker (see netlify/lib/office.mjs)
 //   GET  /api/crew/customers  -> every customer from the calendar, grouped, with map pins (netlify/lib/customers.mjs)
+//   GET  /api/crew/qbo/status | qbo/connect | qbo/callback, POST qbo/disconnect, POST qbo/invoice -> QuickBooks
+//        (Invoice button creates the invoice directly; see netlify/lib/quickbooks.mjs)
 //
 // Netlify environment variables: CREW_PIN (the login PIN), plus the ones the booking form and
 // texts already use (GOOGLE_SERVICE_ACCOUNT, GOOGLE_CALENDAR_ID, GMAIL_APP_PASSWORD, PING_TO).
@@ -24,6 +26,7 @@ import { buildText } from "./submission-created.mjs";
 import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
 import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 import { buildCustomers, addPins } from "../lib/customers.mjs";
+import * as QB from "../lib/quickbooks.mjs";
 import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog, leadTracker, logLead, updateLead } from "../lib/office.mjs";
 
 const COOKIE = "kkcrew";
@@ -117,12 +120,13 @@ function jobOf(ev) {
   const price = (desc.match(/\$\s?[\d,]+/) || [""])[0].replace(/\s/g, "");
   const items = (desc.match(/^Items:\s*([^\n]+)/im) || desc.match(/^Items located:\s*([^\n]+)/im) || [])[1];
   const service = (desc.match(/^Service:\s*([^\n]+)/im) || [])[1];
+  const email = clean((desc.match(/^Email:\s*(\S+@\S+)/im) || [])[1], 120);
   const what = clean(items || service || (lastName ? "" : parts.slice(1).find((x) => !/\d{3}.*\d{4}/.test(x))) || "", 80);
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
   const phone = phoneOf(ev);
   return { id: ev.id, date: ymdChicago(start), start: minuteChicago(start), end: minuteChicago(end), title: ev.summary || "",
     name: clean(fullNameOf(ev) + (lastName ? " " + lastName : ""), 60), first: firstNameOf(ev), phone: phone ? phone.digits : "", address: clean(ev.location || "", 160),
-    what, price, noTexts: SKIP_TITLE.test(ev.summary || "") };
+    what, price, service: QB.itemForService(service || parts[0] || ""), email, noTexts: SKIP_TITLE.test(ev.summary || "") };
 }
 
 // Who is in the way of a taken time: the first name on the job it overlaps (with the same 30-minute
@@ -160,8 +164,33 @@ export default async (req) => {
     if (!ok) { await tooManyTries(ip, true); return json({ error: "Wrong PIN." }, 401); }
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=${makeToken(key)}; Path=/api/crew; Max-Age=${YEAR}; HttpOnly; Secure; SameSite=Strict` });
   }
+  // Intuit sends the browser back here after "Connect QuickBooks"; the login cookie isn't sent on that
+  // cross-site redirect, so the one-time state from qbo/connect is checked instead (netlify/lib/quickbooks.mjs)
+  if (route === "qbo/callback" && req.method === "GET") {
+    const r = QB.configured() ? await QB.finishConnect(url.searchParams) : { ok: false, msg: "QuickBooks keys aren't set up in Netlify yet." };
+    const page = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>QuickBooks</title>` +
+      `<body style="font:16px system-ui,sans-serif;padding:32px 20px;text-align:center;color:#0f1f3d"><h2>${r.ok ? "✓ QuickBooks connected" : "Not connected"}</h2>` +
+      `<p>${r.msg.replace(/[<>&]/g, "")}</p><p><a href="/crew" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">Back to the crew app</a></p></body>`;
+    return new Response(page, { status: r.ok ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
   if (!loggedIn(req, key)) return json({ error: "login" }, 401);
   if (route === "me") return json({ ok: true });
+
+  // ---------- QuickBooks (no Google Calendar needed)
+  if (route.startsWith("qbo/")) {
+    if (route === "qbo/status" && req.method === "GET") return json(await QB.status());
+    if (!QB.configured()) return json({ error: "QuickBooks keys aren't set up in Netlify yet (QBO_CLIENT_ID, QBO_CLIENT_SECRET)." }, 503);
+    if (route === "qbo/connect" && req.method === "GET") return new Response(null, { status: 302, headers: { location: await QB.connectUrl(), "cache-control": "no-store" } });
+    if (route === "qbo/disconnect" && req.method === "POST") { await QB.disconnect(); return json({ ok: true }); }
+    if (route === "qbo/invoice" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const r = await QB.createInvoice({ jobId: clean(b.jobId, 200), name: clean(b.name, 80), phone: clean(b.phone, 30), address: clean(b.address, 200),
+        email: clean(b.email, 120), description: clean(b.description, 300), amount: clean(b.amount, 20), service: clean(b.service, 60), by: clean(b.by, 20),
+        customerId: clean(b.customerId, 20), newCustomer: !!b.newCustomer, force: !!b.force });
+      return json(r.body, r.status);
+    }
+    return json({ error: "Not found" }, 404);
+  }
 
   const acct = account();
   if (acct.problem) return json({ error: acct.problem }, 503);
@@ -246,6 +275,11 @@ export default async (req) => {
         if (!j.phone && !j.address) continue; // personal events (no customer phone or address)
         j.omwSent = !!(await sent.get(ev.id));
         jobs.push(j);
+      }
+      // Today's jobs that already got a QuickBooks invoice from the Invoice button
+      if (QB.configured()) {
+        try { const inv = await QB.invoicedJobs(jobs.filter((j) => j.date === todayChicago()).map((j) => j.id)); for (const j of jobs) if (inv[j.id]) j.invoice = inv[j.id]; }
+        catch (e) { console.log("Invoice lookup failed:", e.message); }
       }
       return json({ today: todayChicago(), jobs });
     }
