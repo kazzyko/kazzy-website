@@ -230,6 +230,16 @@ async function itemId(name) {
   if (!it) throw new Error(`QuickBooks has no "${name}" item.`);
   return (cache[name] = { id: it.Id, name: it.Name });
 }
+// QuickBooks only numbers API-made invoices itself when custom transaction numbers are on, so the app picks
+// the next number in the shared invoice / sales receipt sequence (e.g. receipt 1257, invoice 1258 → 1259).
+async function nextDocNumber() {
+  let max = 0;
+  for (const t of ["Invoice", "SalesReceipt"]) {
+    const rows = (await query(`select * from ${t} orderby MetaData.CreateTime desc maxresults 50`))[t] || [];
+    for (const r of rows) { const n = /^\d{1,9}$/.test(String(r.DocNumber || "")) ? Number(r.DocNumber) : 0; if (n > max) max = n; }
+  }
+  return max ? String(max + 1) : undefined;
+}
 async function dueOnReceipt() {
   if (cache.term !== undefined) return cache.term;
   const t = (await query("select * from Term where Active = true")).Term || [];
@@ -259,7 +269,7 @@ export async function createInvoice(b) {
     }
     const item = await itemId(service), term = await dueOnReceipt(), addr = addressOf(b.address);
     const inv = (await qbo("POST", "invoice", {
-      CustomerRef: { value: customer.Id }, TxnDate: today, ...(term ? { SalesTermRef: { value: term } } : { DueDate: today }),
+      CustomerRef: { value: customer.Id }, TxnDate: today, DocNumber: await nextDocNumber(), ...(term ? { SalesTermRef: { value: term } } : { DueDate: today }),
       Line: [{ DetailType: "SalesItemLineDetail", Amount: Math.round(amount * 100) / 100, Description: description || undefined,
         SalesItemLineDetail: { ItemRef: { value: item.id }, Qty: 1, UnitPrice: Math.round(amount * 100) / 100, TaxCodeRef: { value: "NON" }, ServiceDate: today } }],
       AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: false, EmailStatus: "NotSet", PrintStatus: "NotSet",
