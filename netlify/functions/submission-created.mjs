@@ -38,7 +38,10 @@ export function buildText(data, now = new Date(), settings = {}) {
   const first = firstName(data.full_name);
   const status = String(data.booking_status || "");
   if (status.startsWith("Booked online:")) {
-    const when = status.replace("Booked online:", "").trim();
+    // 8 AM is the earliest bookable start, so an 8 AM booking is always the day's first job:
+    // give a set arrival time, not a window (owner, Dec 14, 2026)
+    const when = status.replace("Booked online:", "").trim()
+      .replace(/\barrival 8(?::00)?(?: AM)?\s*[–-]\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM)\b/, "arrival at 8 AM");
     const d = daysAhead(data.booking_date, now);
     // wording lives in netlify/lib/texts.mjs and can be edited in the crew app (Office → Texts)
     const key = d === 0 ? "confirm_today" : d === 1 ? "confirm_tomorrow" : "confirm_ahead";
