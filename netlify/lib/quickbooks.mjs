@@ -285,7 +285,9 @@ export async function createInvoice(b) {
     return { status: 502, body: { error: `QuickBooks said: ${e.message}`.slice(0, 300) + (e.tid ? ` (ref ${e.tid})` : "") } };
   }
 }
-export const invoiceLink = (id) => `https://${sandbox() ? "app.sandbox.qbo.intuit.com" : "qbo.intuit.com"}/app/invoice?txnId=${encodeURIComponent(id)}`;
+// Intuit's deep-link form (the same one Intuit's own tools use): signs in if needed, picks the right company and
+// opens the invoice; on Android the QuickBooks app is registered for qbo.intuit.com links.
+export const invoiceLink = (id) => `https://${sandbox() ? "app.sandbox.qbo.intuit.com" : "qbo.intuit.com"}/app/login?pagereq=${encodeURIComponent(`invoice?txnId=${id}`)}&deeplinkcompanyid=${COMPANY_ID()}`;
 export async function invoicedJobs(ids) {
   const s = store(), out = {};
   for (const id of ids) { const v = await s.get(`job_${id}`, { type: "json" }); if (v) out[id] = { number: v.number, total: v.total, link: invoiceLink(v.id) }; }
