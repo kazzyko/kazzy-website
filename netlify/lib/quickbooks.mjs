@@ -177,7 +177,7 @@ export function addressOf(text) {
 async function allCustomers() {
   const out = [];
   for (let start = 1; start < 5000; start += 1000) {
-    const r = await query(`select Id, DisplayName, PrimaryPhone, Mobile, AlternatePhone, BillAddr from Customer where Active = true startposition ${start} maxresults 1000`);
+    const r = await query(`select * from Customer where Active = true startposition ${start} maxresults 1000`);
     const list = r.Customer || [];
     out.push(...list);
     if (list.length < 1000) break;
@@ -225,14 +225,14 @@ async function createCustomer({ name, phone, address, email }, taken) {
 const cache = {};
 async function itemId(name) {
   if (cache[name]) return cache[name];
-  let it = (await query(`select Id, Name from Item where Name = '${esc(name)}'`)).Item?.[0];
-  if (!it && name !== "Junk Removal") it = (await query(`select Id, Name from Item where Name = 'Junk Removal'`)).Item?.[0];
+  let it = (await query(`select * from Item where Name = '${esc(name)}'`)).Item?.[0];
+  if (!it && name !== "Junk Removal") it = (await query(`select * from Item where Name = 'Junk Removal'`)).Item?.[0];
   if (!it) throw new Error(`QuickBooks has no "${name}" item.`);
   return (cache[name] = { id: it.Id, name: it.Name });
 }
 async function dueOnReceipt() {
   if (cache.term !== undefined) return cache.term;
-  const t = (await query("select Id, Name from Term where Active = true")).Term || [];
+  const t = (await query("select * from Term where Active = true")).Term || [];
   return (cache.term = (t.find((x) => /due on receipt/i.test(x.Name)) || {}).Id || null);
 }
 
@@ -253,7 +253,7 @@ export async function createInvoice(b) {
     }
     const today = todayChicago();
     if (!b.force) {
-      const same = ((await query(`select Id, DocNumber, TotalAmt from Invoice where CustomerRef = '${esc(customer.Id)}' and TxnDate = '${today}'`)).Invoice || [])
+      const same = ((await query(`select * from Invoice where CustomerRef = '${esc(customer.Id)}' and TxnDate = '${today}'`)).Invoice || [])
         .find((i) => Math.abs(Number(i.TotalAmt) - amount) < 0.005);
       if (same) return { status: 409, body: { duplicate: { id: same.Id, number: same.DocNumber, total: Number(same.TotalAmt), customer: customer.DisplayName, link: invoiceLink(same.Id) } } };
     }
