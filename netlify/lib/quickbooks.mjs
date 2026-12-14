@@ -135,6 +135,7 @@ async function accessToken(force) {
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: c.refresh }) });
   if (!res.ok) {
     if (res.status === 400 || res.status === 401) { await putConn({ ...c, refreshExp: 1 }); throw new NotConnected("The QuickBooks connection expired. Office → Connect QuickBooks to reconnect."); }
+    console.error(`QuickBooks token refresh -> ${res.status} intuit_tid=${res.headers.get("intuit_tid") || ""}`);
     throw new Error(`QuickBooks token ${res.status}`);
   }
   await saveTokens(await res.json(), c.realmId);
@@ -148,9 +149,12 @@ async function qbo(method, path, body, retried) {
     body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401 && !retried) { await accessToken(true); return qbo(method, path, body, true); }
   const data = await res.json().catch(() => ({}));
+  // intuit_tid identifies this request for Intuit support; it is logged (Netlify function logs) on every error
+  const tid = res.headers.get("intuit_tid") || "";
   if (!res.ok) {
     const f = data?.Fault?.Error?.[0] || {};
-    const err = new Error(f.Detail || f.Message || `QuickBooks ${res.status}`); err.code = f.code; throw err;
+    console.error(`QuickBooks ${method} ${path.split("?")[0]} -> ${res.status} intuit_tid=${tid} code=${f.code || ""} ${f.Message || ""}`);
+    const err = new Error(f.Detail || f.Message || `QuickBooks ${res.status}`); err.code = f.code; err.tid = tid; throw err;
   }
   return data;
 }
@@ -268,7 +272,7 @@ export async function createInvoice(b) {
   } catch (e) {
     if (e instanceof NotConnected) return { status: 409, body: { error: e.message, connect: true } };
     console.error("QuickBooks invoice:", e);
-    return { status: 502, body: { error: `QuickBooks said: ${e.message}`.slice(0, 300) } };
+    return { status: 502, body: { error: `QuickBooks said: ${e.message}`.slice(0, 300) + (e.tid ? ` (ref ${e.tid})` : "") } };
   }
 }
 export const invoiceLink = (id) => `https://${sandbox() ? "app.sandbox.qbo.intuit.com" : "qbo.intuit.com"}/app/invoice?txnId=${encodeURIComponent(id)}`;
