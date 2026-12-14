@@ -288,8 +288,24 @@ export async function createInvoice(b) {
 // Intuit's deep-link form (the same one Intuit's own tools use): signs in if needed, picks the right company and
 // opens the invoice; on Android the QuickBooks app is registered for qbo.intuit.com links.
 export const invoiceLink = (id) => `https://${sandbox() ? "app.sandbox.qbo.intuit.com" : "qbo.intuit.com"}/app/login?pagereq=${encodeURIComponent(`invoice?txnId=${id}`)}&deeplinkcompanyid=${COMPANY_ID()}`;
+// Today's jobs that got an invoice from the Invoice button. Invoices since deleted or voided in QuickBooks are
+// dropped (and forgotten), so the job's button goes back to plain "Invoice".
 export async function invoicedJobs(ids) {
-  const s = store(), out = {};
-  for (const id of ids) { const v = await s.get(`job_${id}`, { type: "json" }); if (v) out[id] = { number: v.number, total: v.total, link: invoiceLink(v.id) }; }
+  const s = store(), saved = {};
+  for (const id of ids) { const v = await s.get(`job_${id}`, { type: "json" }); if (v) saved[id] = v; }
+  const jobIds = Object.keys(saved);
+  if (!jobIds.length) return {};
+  let alive = null;
+  try {
+    const list = jobIds.map((j) => `'${esc(saved[j].id)}'`).join(", ");
+    const rows = (await query(`select * from Invoice where Id in (${list})`)).Invoice || [];
+    alive = new Map(rows.filter((r) => !/voided/i.test(String(r.PrivateNote || "")) && Number(r.TotalAmt) > 0).map((r) => [String(r.Id), r]));
+  } catch (e) { console.log("Invoice check failed:", e.message); } // QuickBooks unreachable: show what was saved
+  const out = {};
+  for (const j of jobIds) {
+    const v = saved[j], row = alive ? alive.get(String(v.id)) : v;
+    if (!row) { await s.delete(`job_${j}`); continue; }
+    out[j] = { number: row.DocNumber || v.number, total: Number(row.TotalAmt ?? v.total), link: invoiceLink(v.id) };
+  }
   return out;
 }
