@@ -161,6 +161,7 @@ nav b{display:block;font-size:14px}nav small{display:block;font-size:10px;font-w
 .st.sent{background:#dcfce7;color:#166534}.st.queued{background:#dbeafe;color:#1e40af}.st.held{background:#fee2e2;color:#991b1b}.st.off{background:#f1f5f9;color:#475569}
 .mini{border:1px solid #c9d7ef;background:#fff;color:#1d4ed8;border-radius:8px;min-height:32px;padding:0 10px;font-size:12px;font-weight:800;flex:none}
 .mini.red{color:#b91c1c}
+.mini.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 textarea{font:inherit;font-size:16px;color:#0f2557;border:1px solid #c9d7ef;border-radius:9px;padding:8px 10px;width:100%;min-height:130px;resize:vertical;line-height:1.4}
 textarea:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
 .chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{border:1px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:9999px;font-size:12px;font-weight:700;padding:3px 9px;min-height:30px}
@@ -318,6 +319,17 @@ nav b{font-size:13px}
     if (!S.inv) return;
     ['name', 'phone', 'address', 'description', 'amount', 'service'].forEach(function (k) { var el = $('#inv-' + k); if (el) S.inv[k] = el.value; });
   }
+  // +3% card fee (Dec 15, 2026): tap adds 3% to the typed amount, tap again puts the original back.
+  // Typing a new amount turns it off, so the box always shows exactly what will be charged.
+  function feeInv() {
+    readInv();
+    var I = S.inv;
+    if (I.fee) { I.amount = I.base; I.fee = false; return; }
+    var n = Number(String(I.amount).replace(/[$,\s]/g, ''));
+    if (!(n > 0)) { toast('Type the amount first, then tap +3%.'); return; }
+    I.base = I.amount; I.fee = true;
+    I.amount = (Math.round(Math.round(n * 100) * 1.03) / 100).toFixed(2);
+  }
   function sendInv(extra) {
     readInv();
     var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, service: I.service, by: S.by };
@@ -356,8 +368,8 @@ nav b{font-size:13px}
     }
     var f = function (k, label, ph, type, span) { return '<div' + (span ? ' class="span2"' : '') + '><label class="lb" for="inv-' + k + '">' + label + '</label><input id="inv-' + k + '"' + (type ? ' type="' + type + '" inputmode="' + (type === 'tel' ? 'tel' : 'decimal') + '"' : '') + ' value="' + esc(I[k]) + '" placeholder="' + ph + '"></div>'; };
     return box(head('Invoice for card payment') +
-      '<div class="form" style="padding:0">' + f('name', 'NAME', 'Jane Smith', '', true) + f('phone', 'PHONE', '414-555-0123', 'tel') +
-      '<div><label class="lb" for="inv-amount">AMOUNT ($)</label><input id="inv-amount" type="text" inputmode="decimal" value="' + esc(I.amount) + '" placeholder="200" style="font-weight:800;font-size:17px"></div>' +
+      '<div class="form" style="padding:0;align-items:end">' + f('name', 'NAME', 'Jane Smith', '', true) + f('phone', 'PHONE', '414-555-0123', 'tel') +
+      '<div><button type="button" id="inv3" class="mini' + (I.fee ? ' on' : '') + '" data-a="invfee" aria-pressed="' + (I.fee ? 'true' : 'false') + '" style="width:100%;min-height:40px;font-size:14px;margin-bottom:6px">' + (I.fee ? '✓ 3% added' : '+3%') + '</button><label class="lb" for="inv-amount">AMOUNT ($)</label><input id="inv-amount" type="text" inputmode="decimal" value="' + esc(I.amount) + '" placeholder="200" style="font-weight:800;font-size:17px"></div>' +
       f('address', 'SERVICE ADDRESS', 'Street, City, WI ZIP', '', true) +
       '<div class="span2"><label class="lb" for="inv-service">SERVICE</label><select id="inv-service">' + QB_SERVICES.map(function (x) { return '<option' + (I.service === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
       f('description', 'WHAT WE HAULED (shows on the invoice)', 'Couch, loveseat', '', true) + '</div>' +
@@ -886,6 +898,7 @@ nav b{font-size:13px}
       case 'size': var z = SIZES[Number(v)]; S.est = { price: z[1], tier: z[0], yd: 0, n: 1, names: '' }; S.curb = !!z[2]; S.overlay = null; render(); loadSlots(); return;
       case 'tool': S.tool = v; break;
       case 'close': S.overlay = null; S.inv = null; break;
+      case 'invfee': feeInv(); break;
       case 'invgo': sendInv({}); return;
       case 'invpick': sendInv({ customerId: v }); return;
       case 'invnew': sendInv({ newCustomer: true }); return;
@@ -1010,6 +1023,7 @@ nav b{font-size:13px}
   });
   document.addEventListener('input', function (e) {
     if (S.inv && e.target.id && e.target.id.indexOf('inv-') === 0) S.inv[e.target.id.slice(4)] = e.target.value;
+    if (S.inv && S.inv.fee && e.target.id === 'inv-amount') { S.inv.fee = false; var b3 = $('#inv3'); if (b3) { b3.className = 'mini'; b3.textContent = '+3%'; b3.setAttribute('aria-pressed', 'false'); } }
     if (e.target.getAttribute && e.target.getAttribute('data-t')) { S.o.drafts[e.target.getAttribute('data-t')] = e.target.value; render(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-lq')) { S.lt.q = e.target.value; render(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-cq')) { S.c.q = e.target.value; S.c.mapPos = null; render(); return; }
