@@ -1079,3 +1079,43 @@ body.bar-hidden .mobile-sticky-bar { transform: translateY(110%); }
 }
 .hero-kicker::before { content: none; display: none; }
 .hero-kicker { justify-content: center; text-align: center; }
+
+/* Dec 2026 UI pass (phones) */
+@media (max-width: 640px) {
+  /* service cards: the full list lives in the menu and footer, so hide it here */
+  .hub-card .sub-links { display: none; }
+  /* show the whole crew photo instead of cropping out Ben and Jordan */
+  .hero-home { background: #0d1424; }
+  .hero-home .hero-home-photo img { transform: none; object-fit: contain; object-position: 50% 58%; }
+  .hero-home .hero-home-photo::after { background: linear-gradient(180deg, #0d1424 0%, rgba(13,20,36,0) 30%, rgba(13,20,36,0) 72%, #0d1424 92%); }
+  .hero-home .hero-rating { justify-content: center; width: 100%; }
+}
+/* Dec 2026: close-up owners photo at the top */
+.hero-home .hero-home-photo img { transform: none; }
+@media (max-width: 640px) { .hero-home .hero-home-photo img { object-fit: contain; object-position: 50% 50%; } }
+@media (min-width: 641px) { .hero-home .hero-home-photo img { object-fit: cover; object-position: 50% 30%; } }
+/* phones: stack headline, photo, rating, buttons so nothing sits on top of the photo */
+@media (max-width: 640px) {
+  .hero-home { min-height: 0 !important; max-height: none !important; padding: 1.2rem 0 1.4rem !important; display: block; }
+  .hero-home .hero-grid { flex-direction: column; }
+  .hero-home .hero-grid > div:first-child { display: contents; }
+  .hero-home .hero-slogan { order: 1; margin: 0 0 0.9rem !important; }
+  .hero-home .hero-home-photo { order: 2; position: relative !important; inset: auto !important; margin: 0 -1rem 0.9rem !important; aspect-ratio: 1 / 1; }
+  .hero-home .hero-home-photo img { object-fit: cover !important; object-position: 50% 50% !important; }
+  .hero-home .hero-home-photo::after { background: linear-gradient(180deg, #0d1424 0%, rgba(13,20,36,0) 14%, rgba(13,20,36,0) 88%, #0d1424 100%) !important; }
+  .hero-home .hero-rating { order: 3; margin: 0 0 0.9rem !important; }
+  .hero-home .hero-actions-2 { order: 4; }
+}
+@media (max-width: 640px) and (max-height: 760px) {
+  .hero-home .hero-home-photo { aspect-ratio: 4 / 3; }
+  .hero-home .hero-home-photo img { object-position: 50% 88% !important; }
+}
+
+/* desktop: text left, owners photo right, bigger headline */
+@media (min-width: 992px){
+.hero-home .hero-home-photo{left:50%!important}
+.hero-home .hero-home-photo img{object-fit:cover!important;object-position:50% 45%!important;transform:none!important}
+.hero-home .hero-grid>div:first-child{max-width:36rem!important}
+.hero-home .hero-line{font-size:3.3rem!important;line-height:1.02} .hero-home .hero-slogan .accent{font-size:5rem!important;line-height:.98}
+.hero-home .hero-kicker{font-size:1.1rem!important} .hero-home .hero-rating{font-size:1.1rem!important}
+.hero-home .hero-actions-2 .btn{font-size:1.12rem;padding:.95rem 1.2rem}}

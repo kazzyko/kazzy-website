@@ -353,6 +353,11 @@ document.addEventListener('DOMContentLoaded', function () {
     a.addEventListener('click', function () { close(true); });
     document.body.appendChild(pop);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (pop) pop.classList.add('is-in'); }); });
+    // Never sits over the main buttons: gone after 10 seconds, or as soon as they scroll back up
+    setTimeout(function () { close(false); }, 10000);
+    window.addEventListener('scroll', function back() {
+      if (window.pageYOffset < window.innerHeight) { window.removeEventListener('scroll', back); close(false); }
+    }, { passive: true });
   };
   // Get out of the way once someone starts filling in the estimate form
   document.addEventListener('focusin', function (e) {
