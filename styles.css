@@ -81,7 +81,7 @@ strong { font-weight: 700; }
 /* Header & navigation */
 .site-header {
   position: sticky; top: 0; z-index: 1000;
-  background: linear-gradient(135deg, var(--royal-900) 0%, var(--royal-700) 60%, var(--royal-600) 100%);
+  background: linear-gradient(135deg, var(--royal-950) 0%, var(--royal-900) 55%, var(--royal-800) 100%);
   border-bottom: 3px solid var(--gold-400);
   box-shadow: 0 6px 20px rgba(11, 29, 69, 0.28);
 }
