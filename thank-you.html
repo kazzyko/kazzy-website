@@ -204,8 +204,20 @@ window.addEventListener('load', function () {
 });
 </script>
 
+<script>
+/* Google Ads landing-page quote requests: personal "You're all set" message (owner, Dec 2026). */
+window.addEventListener('load', function () {
+  var lead = null; try { lead = JSON.parse(sessionStorage.getItem('kk-lp-lead') || 'null'); sessionStorage.removeItem('kk-lp-lead'); } catch (e) {}
+  var box = document.getElementById('booking-confirm');
+  if (!lead || (box && !box.hidden)) return;
+  var h = document.getElementById('ty-title'), p = document.getElementById('ty-text'), ask = document.getElementById('ty-ask');
+  if (h) h.textContent = lead.first ? "You're all set, " + lead.first + "." : "You're all set.";
+  if (p) p.textContent = "Ben will reach out shortly to talk through your job.";
+  if (ask) ask.textContent = "Smaller job? Text us a few photos and we can usually give you an exact price.";
+});
+</script>
 <div style="background:var(--royal-50);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1.5rem;">
-<p style="color:var(--body);margin-bottom:0.75rem;">Need an answer right away or want to send more photos?</p>
+<p id="ty-ask" style="color:var(--body);margin-bottom:0.75rem;">Need an answer right away or want to send more photos?</p>
 <div class="hero-actions" style="justify-content:center;margin-bottom:0;">
 <a href="tel:+14143886289" class="btn btn-primary btn-sm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> Call (414) 388-6289</a>
 <a href="sms:+14143886289" class="btn btn-navy btn-sm">Text Photos</a>
