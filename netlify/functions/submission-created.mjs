@@ -9,6 +9,10 @@ import nodemailer from "nodemailer";
 import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 
 const FORM = "milwaukee-quote-request";
+// Google Ads landing pages have their own form so their lead email can be short (owner, Dec 21, 2026).
+// Netlify's own long notification email is limited to the main form; this function emails the short one.
+const LP_FORM = "google-ads-quote";
+const FORMS = [FORM, LP_FORM];
 
 function phoneE164(raw) {
   let d = String(raw || "").replace(/\D/g, "");
@@ -69,13 +73,58 @@ async function sendPing(data) {
   }
 }
 
+// Short lead email for Google Ads landing page leads (owner approved this layout, Dec 21, 2026)
+export function buildLeadEmail(data) {
+  const f = (k) => String(data[k] == null ? "" : data[k]).replace(/\s+/g, " ").trim();
+  const name = f("full_name") || "Someone";
+  const first = name.split(" ")[0];
+  const d = f("phone").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  const phone = d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : f("phone");
+  const pref = f("contact_method");
+  const prefTxt = { "Text message": "prefers text", "Phone call": "prefers a call", "Email": "prefers email" }[pref];
+  const status = f("booking_status");
+  const booked = status.startsWith("Booked online:");
+  const lines = [name, phone + (prefTxt ? ` (${prefTxt})` : ""), `ZIP ${f("zip_code")}`];
+  if (f("email")) lines.push(f("email"));
+  if (booked) {
+    lines.push(`Booked: ${status.replace("Booked online:", "").trim()}`);
+    if (f("service_address")) lines.push(`Address: ${f("service_address")}`);
+    if (f("load_size")) lines.push(`Size: ${f("load_size")}`);
+  }
+  lines.push(`Needs gone: ${f("job_description")}`);
+  const photo = data.job_photo && (data.job_photo.url || (typeof data.job_photo === "string" && /^https?:/.test(data.job_photo) ? data.job_photo : ""));
+  if (photo) lines.push(`Photo: ${photo}`);
+  const extra = [];
+  if (f("ad_keyword")) extra.push(`Keyword: ${f("ad_keyword")}`);
+  return {
+    subject: `Google Ads lead: ${first}${booked ? " – BOOKED" : ""} – ${f("zip_code")}`,
+    text: lines.join("\n") + (extra.length ? "\n\n" + extra.join("\n") : ""),
+  };
+}
+
+async function sendLeadEmail(data) {
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!pass) { console.log("Lead email skipped: GMAIL_APP_PASSWORD not set"); return; }
+  const user = process.env.GMAIL_USER || "kazzykohauling@gmail.com";
+  const to = process.env.LEAD_EMAIL_TO || "kazzykohauling@gmail.com";
+  try {
+    const { subject, text } = buildLeadEmail(data);
+    const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    await mail.sendMail({ from: `"Kazzy Website" <${user}>`, to, subject, text });
+    console.log("Lead email sent");
+  } catch (e) {
+    console.log("Lead email failed:", e.message);
+  }
+}
+
 export const handler = async (event) => {
   connectLambda(event);
   let payload = {};
   try { payload = JSON.parse(event.body || "{}").payload || {}; } catch (e) { return { statusCode: 200, body: "bad body" }; }
-  if (payload.form_name && payload.form_name !== FORM) return { statusCode: 200, body: "other form" };
+  if (payload.form_name && !FORMS.includes(payload.form_name)) return { statusCode: 200, body: "other form" };
   const data = payload.data || {};
   if (data["bot-field"]) return { statusCode: 200, body: "honeypot" };
+  if (payload.form_name === LP_FORM) await sendLeadEmail(data);
   const to = phoneE164(data.phone);
   if (!to) return { statusCode: 200, body: "no valid phone" };
 
