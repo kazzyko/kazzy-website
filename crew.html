@@ -263,6 +263,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   function clock(id) { var p = id.split(':').map(Number), h = p[0] % 12 || 12; return h + ':' + String(p[1]).padStart(2, '0'); }
   function digits(s) { var d = String(s || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
   function prettyPhone(s) { var d = digits(s); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s; }
+  function emailOk(s) { s = String(s || '').trim(); return !s || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); } // blank is fine
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function api(path, body, method) {
     return fetch('/api/crew/' + path, body ? { method: method || 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' })
@@ -277,7 +278,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     qb: null, inv: null,
     auth: null, tab: 'book', by: store('kk-by') || 'Ben', toast: '', overlay: null, phase: 'greet', tool: 'prices', checks: {}, o: { page: 'home', ttab: 'next', atab: 'auto', drafts: {}, edit: null, logQ: '', logLimit: 30, openLog: null },
     day: today, month: new Date(today.getFullYear(), today.getMonth(), 1), slots: [], slotsMsg: 'Loading times…', minutes: 120, onsite: 'about 2 hours', slot: null,
-    f: { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
+    f: { name: '', phone: '', email: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }, verified: '', sug: [],
     est: null, counts: {}, curb: false, sendText: true, estVisit: false, noTexts: false, booking: false,
     jobs: [], jobsToday: '', jobDay: null, focus: null, omw: null, leads: [], loadedJobs: false, loadedLeads: false,
     lt: { list: null, tf: store('kk-lt-tf') || '30', q: '', src: '', page: '', st: '', open: null, form: null, saving: false },
@@ -337,7 +338,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   function loadQb() { api('qbo/status').then(function (d) { if (d._status === 200) { S.qb = d; render(); } }); }
   function readInv() {
     if (!S.inv) return;
-    ['name', 'phone', 'address', 'description', 'amount', 'service'].forEach(function (k) { var el = $('#inv-' + k); if (el) S.inv[k] = el.value; });
+    ['name', 'phone', 'email', 'address', 'description', 'amount', 'service'].forEach(function (k) { var el = $('#inv-' + k); if (el) S.inv[k] = el.value; });
   }
   // +3% card fee (Dec 15, 2026): tap adds 3% to the typed amount, tap again puts the original back.
   // Typing a new amount turns it off, so the box always shows exactly what will be charged.
@@ -352,6 +353,11 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   }
   function sendInv(extra) {
     readInv();
+    S.inv.email = String(S.inv.email || '').trim();
+    // Required unless the booking already has it (Dec 22, 2026), e.g. an estimate that turned into a job
+    if (S.inv.noEmail) S.inv.email = '';
+    else if (!S.inv.email) { toast('Ask for their email, or tap No email.'); return; }
+    else if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return; }
     var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, service: I.service, by: S.by };
     for (var k in extra) body[k] = extra[k];
     I.busy = true; I.choose = null; I.dup = null; render();
@@ -390,6 +396,9 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     return box(head('Invoice for card payment') +
       '<div class="form" style="padding:0;align-items:end">' + f('name', 'NAME', 'Jane Smith', '', true) + f('phone', 'PHONE', '414-555-0123', 'tel') +
       '<div><button type="button" id="inv3" class="mini' + (I.fee ? ' on' : '') + '" data-a="invfee" aria-pressed="' + (I.fee ? 'true' : 'false') + '" style="width:100%;min-height:40px;font-size:16px;margin-bottom:6px">' + (I.fee ? '✓ 3% added' : '+3%') + '</button><label class="lb" for="inv-amount">AMOUNT ($)</label><input id="inv-amount" type="text" inputmode="decimal" value="' + esc(I.amount) + '" placeholder="200" style="font-weight:800;font-size:18px"></div>' +
+      (I.emailOnFile ? '<div class="span2" style="display:flex;align-items:center;gap:8px;font-size:15.5px;color:#44536f"><span style="flex:1;min-width:0;overflow-wrap:anywhere">Email from booking: <b>' + esc(I.email) + '</b></span><button type="button" class="mini" data-a="invemail" style="flex:none">Change</button></div>' :
+        '<div class="span2"><label class="lb" for="inv-email">EMAIL (required)</label><div style="display:flex;gap:6px"><input id="inv-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" style="flex:1;min-width:0" value="' + esc(I.noEmail ? '' : I.email) + '" placeholder="' + (I.noEmail ? 'No email given' : 'jane@email.com') + '"' + (I.noEmail ? ' disabled' : '') + '>' +
+        '<button type="button" class="mini' + (I.noEmail ? ' on' : '') + '" data-a="invnoemail" aria-pressed="' + (I.noEmail ? 'true' : 'false') + '" style="flex:none;min-height:40px;font-size:15.5px">' + (I.noEmail ? '✓ No email' : 'No email') + '</button></div></div>') +
       f('address', 'SERVICE ADDRESS', 'Street, City, WI ZIP', '', true) +
       '<div class="span2"><label class="lb" for="inv-service">SERVICE</label><select id="inv-service">' + QB_SERVICES.map(function (x) { return '<option' + (I.service === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
       f('description', 'WHAT WE HAULED (shows on the invoice)', 'Couch, loveseat', '', true) + '</div>' +
@@ -468,6 +477,8 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
+      '<div class="span2"><label class="lb" for="f-email">EMAIL (required)</label><div style="display:flex;gap:6px"><input id="f-email" data-f="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" style="flex:1;min-width:0" value="' + esc(S.f.noEmail ? '' : S.f.email) + '" placeholder="' + (S.f.noEmail ? 'No email given' : 'jane@email.com') + '"' + (S.f.noEmail ? ' disabled' : '') + '>' +
+      '<button type="button" class="mini' + (S.f.noEmail ? ' on' : '') + '" data-a="noemail" aria-pressed="' + (S.f.noEmail ? 'true' : 'false') + '" style="flex:none;min-height:40px;font-size:15.5px">' + (S.f.noEmail ? '✓ No email' : 'No email') + '</button></div></div>' +
       '<div class="span2 rel"><label class="lb" for="f-addr">ADDRESS</label><input id="f-addr" data-f="addr" autocomplete="off" value="' + esc(S.f.addr) + '" placeholder="Start typing, pick from the list" role="combobox" aria-controls="sug"><div id="sug" class="sug hide" role="listbox"></div>' +
       (S.verified ? '<div class="ok">✓ Verified · ' + esc(S.verified) + '</div>' : '') + '</div>' +
       '<div><label class="lb" for="f-svc">SERVICE</label><select id="f-svc" data-f="svc">' + ['Junk Removal', 'Curbside pickup', 'Property Cleanout', 'Light Demolition'].map(function (o) { return '<option' + (S.f.svc === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
@@ -886,14 +897,17 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
 
   // ---------------- events
   function reset() {
-    S.f = { name: '', phone: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }; S.verified = ''; S.sug = [];
+    S.f = { name: '', phone: '', email: '', addr: '', zip: '', county: '', svc: 'Junk Removal', items: '', heard: '' }; S.verified = ''; S.sug = [];
     S.est = null; S.counts = {}; S.curb = false; S.sendText = true; S.estVisit = false; S.noTexts = false; S.slot = null; S.checks = {}; S.day = today;
   }
   function book() {
     if (!S.slot || S.booking) return;
     if (S.f.name.trim().length < 2 || digits(S.f.phone).length !== 10 || S.f.addr.trim().length < 5) { toast('Fill in the name, a 10-digit phone number and the address.'); return; }
+    // Email is required (Dec 22, 2026) so nobody forgets to ask; "No email" is for customers who don't have one or won't give it
+    if (!S.f.noEmail && !S.f.email.trim()) { toast('Ask for their email, or tap No email.'); return; }
+    if (!S.f.noEmail && !emailOk(S.f.email)) { toast('Check the email address. It looks mistyped.'); return; }
     var sp = serviceParts(); S.booking = true; render();
-    api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
+    api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), email: S.f.noEmail ? '' : S.f.email.trim(), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
       estimate: estString(), items: [S.f.items, S.est && S.est.names].filter(Boolean).join(' · '), heard: S.f.heard, by: S.by, date: ymd(S.day), slot: S.slot,
       sendText: S.sendText, estVisit: S.estVisit, noTexts: S.noTexts }).then(function (d) {
       S.booking = false;
@@ -912,6 +926,9 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
         return;
       case 'by': S.by = v; store('kk-by', v); break;
       case 'tab': S.tab = v; S.overlay = null; if (v === 'office') loadQb(); if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
+      case 'invemail': readInv(); S.inv.emailOnFile = false; break;
+      case 'invnoemail': readInv(); S.inv.noEmail = !S.inv.noEmail; break;
+      case 'noemail': S.f.noEmail = !S.f.noEmail; break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
@@ -957,7 +974,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'invoice':
         if (S.qb && S.qb.connected) {
           var jq = S.jobs.filter(function (x) { return x.id === v; })[0];
-          S.inv = { jobId: jq.id, name: jq.name, phone: jq.phone ? prettyPhone(jq.phone) : '', address: jq.address, email: jq.email || '', description: jq.what || '',
+          S.inv = { jobId: jq.id, name: jq.name, phone: jq.phone ? prettyPhone(jq.phone) : '', address: jq.address, email: jq.email || '', emailOnFile: !!jq.email, description: jq.what || '',
             amount: (jq.price || '').replace(/[^\d.]/g, ''), service: jq.service || 'Junk Removal' };
           if (jq.invoice) S.inv.done = { number: jq.invoice.number, total: jq.invoice.total, link: jq.invoice.link, customer: jq.name };
           S.overlay = 'inv'; break;
@@ -1031,7 +1048,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'ltrev': ltPatch(S.lt.open, { actual_revenue: (($('#lt-rev') || {}).value || '').trim() }); return;
       case 'ltbook':
         var lb = S.lt.list.filter(function (x) { return x.id === v; })[0];
-        reset(); S.f.name = lb.full_name || ''; S.f.phone = prettyPhone(lb.phone); S.f.heard = HEARD.indexOf(lb.heard_about) >= 0 ? lb.heard_about : '';
+        reset(); S.f.name = lb.full_name || ''; S.f.phone = prettyPhone(lb.phone); S.f.email = lb.email || ''; S.f.heard = HEARD.indexOf(lb.heard_about) >= 0 ? lb.heard_about : '';
         S.f.addr = lb.service_address || ''; S.f.zip = lb.zip_code || ''; S.f.county = lb.service_county || '';
         S.f.items = [lb.load_size || lb.estimated_price, lb.calculator_items || lb.job_description || lb.notes].filter(Boolean).join(' · ').slice(0, 200);
         if (['Junk Removal', 'Property Cleanout', 'Light Demolition', 'Curbside pickup'].indexOf(lb.service_type) >= 0) S.f.svc = lb.service_type;
