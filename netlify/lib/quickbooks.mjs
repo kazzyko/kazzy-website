@@ -253,6 +253,9 @@ export async function createInvoice(b) {
   const description = String(b.description || "").trim().slice(0, 4000), service = itemForService(b.service);
   if (name.length < 2) return { status: 400, body: { error: "Type the customer's name." } };
   if (!(amount > 0 && amount < 100000)) return { status: 400, body: { error: "Type the amount, e.g. 200." } };
+  // Tip picked on the crew app's tip screen (QuickBooks skips its own tip screen when an open invoice is tapped to pay)
+  const tip = Math.round(Number(b.tip || 0) * 100) / 100;
+  if (!(tip >= 0 && tip <= 5000)) return { status: 400, body: { error: "Check the tip amount." } };
   try {
     const found = await findCustomer(b);
     if (found.choose) return { status: 409, body: { choose: found.choose } };
@@ -264,20 +267,22 @@ export async function createInvoice(b) {
     const today = todayChicago();
     if (!b.force) {
       const same = ((await query(`select * from Invoice where CustomerRef = '${esc(customer.Id)}' and TxnDate = '${today}'`)).Invoice || [])
-        .find((i) => Math.abs(Number(i.TotalAmt) - amount) < 0.005);
+        .find((i) => Math.abs(Number(i.TotalAmt) - amount - tip) < 0.005);
       if (same) return { status: 409, body: { duplicate: { id: same.Id, number: same.DocNumber, total: Number(same.TotalAmt), customer: customer.DisplayName, link: invoiceLink(same.Id) } } };
     }
+    const tipItem = tip ? await itemId("Tip") : null;
     const item = await itemId(service), term = await dueOnReceipt(), addr = addressOf(b.address);
     const inv = (await qbo("POST", "invoice", {
       CustomerRef: { value: customer.Id }, TxnDate: today, DocNumber: await nextDocNumber(), ...(term ? { SalesTermRef: { value: term } } : { DueDate: today }),
       Line: [{ DetailType: "SalesItemLineDetail", Amount: Math.round(amount * 100) / 100, Description: description || undefined,
-        SalesItemLineDetail: { ItemRef: { value: item.id }, Qty: 1, UnitPrice: Math.round(amount * 100) / 100, TaxCodeRef: { value: "NON" }, ServiceDate: today } }],
+        SalesItemLineDetail: { ItemRef: { value: item.id }, Qty: 1, UnitPrice: Math.round(amount * 100) / 100, TaxCodeRef: { value: "NON" }, ServiceDate: today } },
+        ...(tip ? [{ DetailType: "SalesItemLineDetail", Amount: tip, Description: "Tip", SalesItemLineDetail: { ItemRef: { value: tipItem.id }, Qty: 1, UnitPrice: tip, TaxCodeRef: { value: "NON" } } }] : [])],
       AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: false, EmailStatus: "NotSet", PrintStatus: "NotSet",
       ...(addr ? { ShipAddr: addr, BillAddr: addr } : {}), ...(b.email ? { BillEmail: { Address: String(b.email).trim() } } : {}),
       PrivateNote: `Crew app (${String(b.by || "Ben").slice(0, 20)}): card / tap to pay on site`,
     })).Invoice;
     if (b.jobId) await store().setJSON(`job_${b.jobId}`, { id: inv.Id, number: inv.DocNumber, total: Number(inv.TotalAmt), at: new Date().toISOString() });
-    return { status: 200, body: { ok: true, id: inv.Id, number: inv.DocNumber, total: Number(inv.TotalAmt), customer: customer.DisplayName,
+    return { status: 200, body: { ok: true, tip, id: inv.Id, number: inv.DocNumber, total: Number(inv.TotalAmt), customer: customer.DisplayName,
       newCustomer: !!found.create, matched: found.matched || "", item: item.name, link: invoiceLink(inv.Id) } };
   } catch (e) {
     if (e instanceof NotConnected) return { status: 409, body: { error: e.message, connect: true } };

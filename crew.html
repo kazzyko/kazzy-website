@@ -351,17 +351,33 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     I.base = I.amount; I.fee = true;
     I.amount = (Math.round(Math.round(n * 100) * 1.03) / 100).toFixed(2);
   }
-  function sendInv(extra) {
-    readInv();
+  // Tip screen (Dec 22, 2026): the customer picks a tip here, before the invoice is made, so the invoice total is
+  // ready for Tap to Pay. Percentages are on the price before the 3% fee.
+  function usd(c) { return '$' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ','); }
+  function cents(v) { var n = Number(String(v || '').replace(/[$,\s]/g, '')); return n > 0 ? Math.round(n * 100) : 0; }
+  function tipView(box) {
+    var I = S.inv, tot = cents(I.amount), base = I.fee ? cents(I.base) : tot;
+    var btn = function (c, top, sub) { return '<button class="btn2" data-a="invtip" data-v="' + c + '" style="min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"' + (I.busy ? ' disabled' : '') + '><b style="font-size:22px;color:#1d4ed8">' + top + '</b><span style="font-size:16px">' + sub + '</span></button>'; };
+    return box('<div style="text-align:center;padding:8px 0 14px"><div style="font-size:16px;color:#44536f">Your total</div><div style="font-size:38px;font-weight:800;color:#0f2557;line-height:1.15">' + usd(tot) + '</div><div style="font-size:19px;font-weight:700;margin-top:10px">Add a tip for the crew?</div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + [10, 15, 20].map(function (p) { var c = Math.round(base * p / 100); return btn(c, p + '%', usd(c)); }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin:10px 0"><input id="tip-custom" type="text" inputmode="decimal" placeholder="Other amount ($)" aria-label="Other tip amount in dollars" style="flex:1;min-width:0;font-size:18px"><button class="btnp" data-a="invtipc" style="flex:none;padding:0 20px"' + (I.busy ? ' disabled' : '') + '>Add</button></div>' +
+      '<button class="btn2" data-a="invtip" data-v="0" style="width:100%;min-height:52px;font-size:17px"' + (I.busy ? ' disabled' : '') + '>' + (I.busy ? 'One moment…' : 'No tip') + '</button>');
+  }
+  function invEmailOk() {
     S.inv.email = String(S.inv.email || '').trim();
     // Required unless the booking already has it (Dec 22, 2026), e.g. an estimate that turned into a job
-    if (!S.inv.email) { toast('Ask for their email. It’s required for the invoice.'); return; }
-    if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return; }
-    var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, service: I.service, by: S.by };
+    if (!S.inv.email) { toast('Ask for their email. It’s required for the invoice.'); return false; }
+    if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return false; }
+    return true;
+  }
+  function sendInv(extra) {
+    readInv();
+    if (!invEmailOk()) return;
+    var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, tip: ((I.tip || 0) / 100).toFixed(2), service: I.service, by: S.by };
     for (var k in extra) body[k] = extra[k];
     I.busy = true; I.choose = null; I.dup = null; render();
     api('qbo/invoice', body).then(function (d) {
-      I.busy = false;
+      I.busy = false; I.tipping = false;
       if (d._status === 200) { I.done = d; var j = S.jobs.filter(function (x) { return x.id === I.jobId; })[0]; if (j) j.invoice = { number: d.number, total: d.total, link: d.link }; }
       else if (d.choose) I.choose = d.choose;
       else if (d.duplicate) I.dup = d.duplicate;
@@ -376,10 +392,12 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       var D = I.done;
       return box(head('✓ Invoice created') + '<div style="text-align:center;padding:6px 0 10px"><div style="font-size:30px;font-weight:800;color:#0f2557">#' + esc(D.number) + '</div>' +
         '<div style="font-size:17.5px;margin-top:2px"><b>$' + Number(D.total).toFixed(2) + '</b> · ' + esc(D.customer) + '</div>' +
+        (D.tip ? '<div style="font-size:16px;color:#1d4ed8;font-weight:700;margin-top:2px">Includes ' + usd(cents(D.tip)) + ' tip</div>' : '') +
         '<div style="font-size:14.5px;color:#44536f;margin-top:4px">' + esc(D.item || '') + (D.newCustomer ? ' · new customer added' : '') + ' · card payments on · not sent</div></div>' +
         '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.45;margin-bottom:8px;color:#334a75">To tap to pay: QuickBooks app → <b>Sales → Invoices</b> → <b>#' + esc(D.number) + '</b> → <b>Take payment</b>.</div>' +
         '<a class="btn2" href="' + esc(D.link) + '" target="_blank" rel="noopener" style="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none">Open invoice on the web</a>');
     }
+    if (I.tipping) return tipView(box);
     if (I.choose) {
       return box(head('Which ' + esc(I.name) + '?') + '<div style="font-size:14.5px;color:#44536f;margin-bottom:8px">QuickBooks has a customer with this name but a different phone number.</div>' +
         I.choose.map(function (c) { return '<button class="btn2" data-a="invpick" data-v="' + esc(c.id) + '" style="width:100%;text-align:left;margin-bottom:6px;padding:8px 10px"><b>' + esc(c.name) + '</b><br><small>' + esc([c.phone, c.address].filter(Boolean).join(' · ') || 'No phone or address') + '</small></button>'; }).join('') +
@@ -400,8 +418,8 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       f('address', 'SERVICE ADDRESS', 'Street, City, WI ZIP', '', true) +
       '<div class="span2"><label class="lb" for="inv-service">SERVICE</label><select id="inv-service">' + QB_SERVICES.map(function (x) { return '<option' + (I.service === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
       f('description', 'WHAT WE HAULED (shows on the invoice)', 'Couch, loveseat', '', true) + '</div>' +
-      '<div style="font-size:14.5px;color:#44536f;margin:8px 0">Due on receipt, card payments on. Nothing is sent to the customer.</div>' +
-      '<div style="display:flex;gap:6px"><button class="btn2" data-a="close" style="flex:1">Cancel</button><button class="btnp" data-a="invgo" style="flex:2"' + (I.busy ? ' disabled' : '') + '>' + (I.busy ? 'Creating…' : 'Create invoice') + '</button></div>');
+      '<div style="font-size:14.5px;color:#44536f;margin:8px 0">Paying now: hand the customer the phone to pick a tip. Paying later: skip it.</div>' +
+      '<div style="display:flex;gap:6px"><button class="btn2" data-a="invgo" style="flex:1"' + (I.busy ? ' disabled' : '') + '>' + (I.busy ? 'Creating…' : 'Skip tip') + '</button><button class="btnp" data-a="invask" style="flex:2"' + (I.busy ? ' disabled' : '') + '>Ask for tip</button></div>');
   }
 
   // ---------------- address suggestions (Google, via /api/places)
@@ -931,7 +949,18 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'tool': S.tool = v; break;
       case 'close': S.overlay = null; S.inv = null; break;
       case 'invfee': feeInv(); break;
-      case 'invgo': sendInv({}); return;
+      case 'invgo': S.inv.tip = 0; sendInv({}); return;
+      case 'invask':
+        readInv();
+        if (S.inv.name.trim().length < 2) { toast('Type the customer\u2019s name first.'); return; }
+        if (!cents(S.inv.amount)) { toast('Type the amount first.'); return; }
+        if (!invEmailOk()) return;
+        S.inv.tipping = true; break;
+      case 'invtip': S.inv.tip = Number(v) || 0; sendInv({}); return;
+      case 'invtipc':
+        var tc = cents(($('#tip-custom') || {}).value);
+        if (!tc || tc > 500000) { toast('Type a tip amount, e.g. 25.'); return; }
+        S.inv.tip = tc; sendInv({}); return;
       case 'invpick': sendInv({ customerId: v }); return;
       case 'invnew': sendInv({ newCustomer: true }); return;
       case 'invforce': sendInv({ force: true, customerId: '' }); return;

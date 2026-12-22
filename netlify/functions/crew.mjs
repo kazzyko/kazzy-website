@@ -185,7 +185,7 @@ export default async (req) => {
     if (route === "qbo/invoice" && req.method === "POST") {
       const b = await req.json().catch(() => ({}));
       const r = await QB.createInvoice({ jobId: clean(b.jobId, 200), name: clean(b.name, 80), phone: clean(b.phone, 30), address: clean(b.address, 200),
-        email: clean(b.email, 120), description: clean(b.description, 300), amount: clean(b.amount, 20), service: clean(b.service, 60), by: clean(b.by, 20),
+        email: clean(b.email, 120), description: clean(b.description, 300), amount: clean(b.amount, 20), tip: clean(b.tip, 10), service: clean(b.service, 60), by: clean(b.by, 20),
         customerId: clean(b.customerId, 20), newCustomer: !!b.newCustomer, force: !!b.force });
       return json(r.body, r.status);
     }
