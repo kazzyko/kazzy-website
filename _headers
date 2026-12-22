@@ -21,3 +21,4 @@
 /crew*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()

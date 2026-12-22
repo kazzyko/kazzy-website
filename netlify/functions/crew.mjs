@@ -5,6 +5,7 @@
 //   POST /api/crew/book       {...}            -> calendar event + optional confirmation text
 //   GET  /api/crew/jobs                        -> every job from today through 120 days out
 //   POST /api/crew/omw        {id, eta, by}    -> "on the way" text to that job's customer
+//   POST /api/crew/eta        {id, lat, lng}   -> drive time to that job with live traffic (location is never saved)
 //   GET  /api/crew/leads                       -> website "call me" leads not booked or dismissed
 //   POST /api/crew/lead-done  {id}             -> remove a lead from the Callbacks list
 //   GET|POST|PATCH /api/crew/lead-tracker      -> Lead Tracker (see netlify/lib/office.mjs)
@@ -282,6 +283,29 @@ export default async (req) => {
         catch (e) { console.log("Invoice lookup failed:", e.message); }
       }
       return json({ today: todayChicago(), jobs });
+    }
+
+    // On way button (Dec 22, 2026): drive time from the phone's location to the job, live traffic included.
+    // Google Routes API with the same key as the address search; the location is used once and never saved.
+    if (route === "eta" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const id = clean(b.id, 200), lat = Number(b.lat), lng = Number(b.lng);
+      if (!id || typeof b.lat !== "number" || typeof b.lng !== "number" || !(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return json({ error: "No location from this phone." }, 400);
+      const key = process.env.GOOGLE_PLACES_API_KEY;
+      if (!key) return json({ error: "Drive times aren't set up." }, 503);
+      const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(process.env.GOOGLE_CALENDAR_ID)}/events/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${await token(acct)}` } });
+      if (!r.ok) return json({ error: "Couldn't find that job." }, 404);
+      const address = clean((await r.json()).location || "", 160);
+      if (address.length < 5) return json({ error: "This job has no address." }, 400);
+      const g = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", { method: "POST", signal: AbortSignal.timeout(7000),
+        headers: { "content-type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "routes.duration,routes.distanceMeters" },
+        body: JSON.stringify({ origin: { location: { latLng: { latitude: lat, longitude: lng } } }, destination: { address: /\bWI\b|Wisconsin/i.test(address) ? address : `${address}, WI` },
+          travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE", regionCode: "us" }) }).catch(() => null);
+      const d = g ? await g.json().catch(() => ({})) : {};
+      if (!g || !g.ok) { console.error("Drive time:", g ? g.status : "no answer", d?.error?.status || "", String(d?.error?.message || "").slice(0, 200)); return json({ error: "Couldn't get the drive time from Google." }, 502); }
+      const route0 = (d.routes || [])[0], secs = parseInt(route0?.duration, 10);
+      if (!(secs >= 0)) return json({ error: "Google couldn't find a route to that address." }, 404);
+      return json({ minutes: Math.max(1, Math.ceil(secs / 60)), miles: Math.round((route0.distanceMeters || 0) / 160.934) / 10 });
     }
 
     if (route === "omw" && req.method === "POST") {

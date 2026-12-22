@@ -370,6 +370,30 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return false; }
     return true;
   }
+  // On way: get this phone's location, ask the server for the live drive time, and offer it as one button
+  function findEta(job) {
+    var E = S.eta = { id: job.id, state: 'wait' };
+    var show = function () { if (S.overlay !== 'omw') return; var o = $('#omw-min'), v = o ? o.value : '', f = o && document.activeElement === o; render(); var n = $('#omw-min'); if (n) { n.value = v; if (f) n.focus(); } }; // keeps a time being typed
+    var fail = function (m) { if (S.eta !== E) return; E.state = 'fail'; E.msg = m; show(); };
+    if (!job.address) { fail('This job has no address. Pick a time below.'); return; }
+    if (!navigator.geolocation) { fail('This phone can’t share its location. Pick a time below.'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      if (S.eta !== E) return;
+      api('eta', { id: job.id, lat: p.coords.latitude, lng: p.coords.longitude }).then(function (d) {
+        if (S.eta !== E) return;
+        if (d._status !== 200) { fail((d.error || 'Couldn’t get the drive time.') + ' Pick a time below.'); return; }
+        if (d.minutes > 180) { fail('That’s over 3 hours away. Check the job address.'); return; }
+        E.state = 'ok'; E.minutes = d.minutes; E.miles = d.miles; show();
+      }, function () { fail('No connection. Pick a time below.'); });
+    }, function (e) { fail(e.code === 1 ? 'Location is off for this app. Allow it in your phone’s settings, or pick a time below.' : 'Couldn’t find your location. Pick a time below.'); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  }
+  function etaBox() {
+    var E = S.eta || {};
+    if (E.state === 'ok') return '<button class="btnp" data-a="sendomw" data-v="' + E.minutes + ' min" style="width:100%;min-height:64px;font-size:19px">Send: about ' + E.minutes + ' min</button><div style="font-size:14.5px;color:#44536f;text-align:center;margin:5px 0 12px">' + E.miles + ' miles from here, live traffic</div>';
+    if (E.state === 'fail') return '<div role="status" style="background:#fff4d6;color:#5c4300;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-bottom:10px">' + esc(E.msg) + '</div>';
+    return '<div role="status" style="background:#eff6ff;color:#102a63;border-radius:10px;min-height:64px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;margin-bottom:12px">Finding your drive time…</div>';
+  }
   function sendInv(extra) {
     readInv();
     if (!invEmailOk()) return;
@@ -879,9 +903,9 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     }
     if (S.overlay === 'omw' && S.omw) {
       return '<div class="ov c" data-a="close"><div class="sheet" data-stop><div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:17.5px">Text ' + esc(S.omw.first || S.omw.name) + ': on the way</b><button class="x" data-a="close" aria-label="Cancel">×</button></div>' +
-        '<div style="font-size:14.5px;color:#44536f;margin-bottom:8px">How far out are you?</div><div class="etas">' + ['Now', '15 min', '30 min', '45 min'].map(function (e) { return '<button data-a="sendomw" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
+        '' + etaBox() + '<div style="font-size:14.5px;color:#44536f;margin-bottom:8px">Or pick a time:</div><div class="etas">' + ['Now', '15 min', '30 min', '45 min'].map(function (e) { return '<button data-a="sendomw" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:6px"><input id="omw-min" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom, e.g. 28" aria-label="Custom minutes" style="flex:1;min-width:0"><span style="align-self:center;font-size:15.5px;color:#44536f">min</span><button class="btnp" data-a="sendomwc" style="padding:0 14px">Send</button></div>' +
-        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about [time]. See you soon!”</div></div></div>';
+        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in about ' + (S.eta && S.eta.state === 'ok' ? S.eta.minutes + ' minute' + (S.eta.minutes === 1 ? '' : 's') : '[time]') + '. See you soon!”</div></div></div>';
     }
     if (S.overlay === 'inv' && S.inv) return invView();
     if (S.overlay === 'ltlead') return ltDetail();
@@ -980,7 +1004,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'clear': reset(); render(); loadSlots(); return;
       case 'book': book(); return;
       case 'jobday': S.jobDay = v; S.focus = null; break;
-      case 'omw': S.omw = S.jobs.filter(function (j) { return j.id === v; })[0]; S.overlay = 'omw'; break;
+      case 'omw': S.omw = S.jobs.filter(function (j) { return j.id === v; })[0]; S.overlay = 'omw'; findEta(S.omw); break;
       case 'sendomwc':
         var mins = parseInt((($('#omw-min') || {}).value || '').trim(), 10);
         if (!(mins >= 1 && mins <= 180)) { toast('Type the minutes, 1 to 180.'); return; }
