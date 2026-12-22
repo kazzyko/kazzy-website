@@ -342,7 +342,7 @@ export default async (req) => {
       const first = firstNameOf(ev);
       const mins = parseInt(eta, 10);
       if (!/^now$/i.test(eta) && !(mins >= 1 && mins <= 180)) return json({ error: "Pick a time, 1 to 180 minutes." }, 400);
-      const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in about ${mins} minute${mins === 1 ? "" : "s"}`;
+      const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in approximately ${mins} minute${mins === 1 ? "" : "s"}`;
       const sentAs = await queueText(phone.e164, compose("omw", { first, sender: by, eta: arrive }, await loadSettings()), `On my way: ${first || "customer"}`, "omw", fullNameOf(ev));
       if (sentAs === "held") return json({ error: "Not sent: automatic texts are paused or this text is turned off (Office → Texts)." }, 409);
       await getStore({ name: "crew-omw", consistency: "strong" }).setJSON(ev.id, { at: new Date().toISOString(), eta });
