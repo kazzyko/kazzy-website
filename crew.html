@@ -383,14 +383,14 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
         if (S.eta !== E) return;
         if (d._status !== 200) { fail((d.error || 'Couldn’t get the drive time.') + ' Pick a time below.'); return; }
         if (d.minutes > 180) { fail('That’s over 3 hours away. Check the job address.'); return; }
-        E.state = 'ok'; E.minutes = d.minutes; E.miles = d.miles; show();
+        E.state = 'ok'; E.minutes = d.minutes; E.miles = d.miles; E.drive = d.drive; show();
       }, function () { fail('No connection. Pick a time below.'); });
     }, function (e) { fail(e.code === 1 ? 'Location is off for this app. Allow it in your phone’s settings, or pick a time below.' : 'Couldn’t find your location. Pick a time below.'); },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
   function etaBox() {
     var E = S.eta || {};
-    if (E.state === 'ok') return '<button class="btnp" data-a="sendomw" data-v="' + E.minutes + ' min" style="width:100%;min-height:64px;font-size:19px">Send: about ' + E.minutes + ' min</button><div style="font-size:14.5px;color:#44536f;text-align:center;margin:5px 0 12px">' + E.miles + ' miles from here, live traffic</div>';
+    if (E.state === 'ok') return '<button class="btnp" data-a="sendomw" data-v="' + E.minutes + ' min" style="width:100%;min-height:64px;font-size:19px">Send: about ' + E.minutes + ' min</button><div style="font-size:14.5px;color:#44536f;text-align:center;margin:5px 0 12px">' + E.drive + ' min drive in live traffic, ' + E.miles + ' miles</div>';
     if (E.state === 'fail') return '<div role="status" style="background:#fff4d6;color:#5c4300;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-bottom:10px">' + esc(E.msg) + '</div>';
     return '<div role="status" style="background:#eff6ff;color:#102a63;border-radius:10px;min-height:64px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;margin-bottom:12px">Finding your drive time…</div>';
   }

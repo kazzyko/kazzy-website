@@ -305,7 +305,8 @@ export default async (req) => {
       if (!g || !g.ok) { console.error("Drive time:", g ? g.status : "no answer", d?.error?.status || "", String(d?.error?.message || "").slice(0, 200)); return json({ error: "Couldn't get the drive time from Google." }, 502); }
       const route0 = (d.routes || [])[0], secs = parseInt(route0?.duration, 10);
       if (!(secs >= 0)) return json({ error: "Google couldn't find a route to that address." }, 404);
-      return json({ minutes: Math.max(1, Math.ceil(secs / 60)), miles: Math.round((route0.distanceMeters || 0) / 160.934) / 10 });
+      // The text always says the next 5-minute mark up (23 min drive -> 25)
+      return json({ minutes: Math.max(5, Math.ceil(secs / 300) * 5), drive: Math.max(1, Math.ceil(secs / 60)), miles: Math.round((route0.distanceMeters || 0) / 160.934) / 10 });
     }
 
     if (route === "omw" && req.method === "POST") {
