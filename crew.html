@@ -477,8 +477,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
-      '<div class="span2"><label class="lb" for="f-email">EMAIL (required)</label><div style="display:flex;gap:6px"><input id="f-email" data-f="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" style="flex:1;min-width:0" value="' + esc(S.f.noEmail ? '' : S.f.email) + '" placeholder="' + (S.f.noEmail ? 'No email given' : 'jane@email.com') + '"' + (S.f.noEmail ? ' disabled' : '') + '>' +
-      '<button type="button" class="mini' + (S.f.noEmail ? ' on' : '') + '" data-a="noemail" aria-pressed="' + (S.f.noEmail ? 'true' : 'false') + '" style="flex:none;min-height:40px;font-size:15.5px">' + (S.f.noEmail ? '✓ No email' : 'No email') + '</button></div></div>' +
+      '<div class="span2"><label class="lb" for="f-email">EMAIL (required)</label><input id="f-email" data-f="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(S.f.email) + '" placeholder="jane@email.com"></div>' +
       '<div class="span2 rel"><label class="lb" for="f-addr">ADDRESS</label><input id="f-addr" data-f="addr" autocomplete="off" value="' + esc(S.f.addr) + '" placeholder="Start typing, pick from the list" role="combobox" aria-controls="sug"><div id="sug" class="sug hide" role="listbox"></div>' +
       (S.verified ? '<div class="ok">✓ Verified · ' + esc(S.verified) + '</div>' : '') + '</div>' +
       '<div><label class="lb" for="f-svc">SERVICE</label><select id="f-svc" data-f="svc">' + ['Junk Removal', 'Curbside pickup', 'Property Cleanout', 'Light Demolition'].map(function (o) { return '<option' + (S.f.svc === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
@@ -903,11 +902,11 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   function book() {
     if (!S.slot || S.booking) return;
     if (S.f.name.trim().length < 2 || digits(S.f.phone).length !== 10 || S.f.addr.trim().length < 5) { toast('Fill in the name, a 10-digit phone number and the address.'); return; }
-    // Email is required (Dec 22, 2026) so nobody forgets to ask; "No email" is for customers who don't have one or won't give it
-    if (!S.f.noEmail && !S.f.email.trim()) { toast('Ask for their email, or tap No email.'); return; }
-    if (!S.f.noEmail && !emailOk(S.f.email)) { toast('Check the email address. It looks mistyped.'); return; }
+    // Email is required (Dec 22, 2026) so nobody forgets to ask
+    if (!S.f.email.trim()) { toast('Ask for their email. It’s required to book.'); return; }
+    if (!emailOk(S.f.email)) { toast('Check the email address. It looks mistyped.'); return; }
     var sp = serviceParts(); S.booking = true; render();
-    api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), email: S.f.noEmail ? '' : S.f.email.trim(), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
+    api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), email: S.f.email.trim(), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
       estimate: estString(), items: [S.f.items, S.est && S.est.names].filter(Boolean).join(' · '), heard: S.f.heard, by: S.by, date: ymd(S.day), slot: S.slot,
       sendText: S.sendText, estVisit: S.estVisit, noTexts: S.noTexts }).then(function (d) {
       S.booking = false;
@@ -928,7 +927,6 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'tab': S.tab = v; S.overlay = null; if (v === 'office') loadQb(); if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
       case 'invemail': readInv(); S.inv.emailOnFile = false; break;
       case 'invnoemail': readInv(); S.inv.noEmail = !S.inv.noEmail; break;
-      case 'noemail': S.f.noEmail = !S.f.noEmail; break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
