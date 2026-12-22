@@ -10,7 +10,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Property Cleanout Services in Milwaukee &amp; Waukesha | Kazzy &amp; Ko Hauling</title>
-<meta name="description" content="Garage, basement, estate, rental and whole-home cleanouts in Southeast Wisconsin. Free quotes, priced by trailer load. Call (414) 388-6289." />
+<meta name="description" content="Garage, basement, estate, rental and whole-home cleanouts in Southeast Wisconsin. Free estimates, priced by trailer load. Call (414) 388-6289." />
 <meta name="robots" content="noindex, follow" />
 <link rel="canonical" href="https://kazzykohauling.com/lp-property-cleanouts.html" />
 <meta name="theme-color" content="#102a63" />
@@ -106,6 +106,11 @@ a.rating-chip:hover{background:rgba(255,255,255,.18)}
 .way-book{border-color:var(--royal-500)}
 .way-flag{display:inline-flex;align-items:center;gap:.4rem;background:#e8f8ee;border:1px solid #9bd8b2;color:#0f5b2b;border-radius:var(--radius-pill);padding:.25rem .8rem;font-size:.82rem;font-weight:800}
 .way-flag::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:#16a34a}
+/* Dec 22: phones show Book Now / Free Estimate right under the headline, like the homepage */
+@media (max-width:991px){.hero .hero-grid>div:first-child{display:flex;flex-direction:column}
+.hero .hero-grid>div:first-child>.rating-chip{order:0}.hero .hero-grid>div:first-child>h1{order:1}
+.lp-hero-actions{order:2;display:flex;flex-direction:column;gap:.7rem;margin:0 0 1.4rem}.lp-hero-actions .btn{width:100%}
+.hero .hero-grid>div:first-child>*:not(.rating-chip):not(h1):not(.lp-hero-actions){order:3}}
 </style>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TWDKTBPJ');</script>
@@ -137,11 +142,11 @@ document.addEventListener('click', function (e) {
 <p class="hero-lead">Garages, basements, estates, rentals and whole homes cleared out. Our crew does all the sorting, lifting and hauling so you do not have to. Locally owned, licensed and insured.</p>
 <ul class="hero-points"><li><strong>Text us a photo, get your price today</strong></li><li><strong data-book-ui><span data-book-bullet>Book a time slot online</span></strong></li><li><strong>Know the cost up front: $250 to $700, labor included</strong></li><li><strong>You point, we do the rest: sorting, lifting and hauling</strong></li></ul>
 <ul class="badge-row"><li>Licensed &amp; insured in Wisconsin</li><li>Locally owned in Milwaukee</li></ul>
-<div class="hero-actions"><a href="#quote-form" data-mode="quote" class="btn btn-primary">Get a Free Quote</a><a href="#quote-form" data-mode="book" data-book-ui class="btn btn-outline-light">Book a Time Slot</a><a href="tel:+14143886289" class="btn btn-outline-light"><span aria-hidden="true">📞</span> Call Now</a></div>
+<div class="hero-actions lp-hero-actions"><a href="#quote-form" data-mode="book" data-book-ui class="btn btn-primary">Book Now</a><a href="#quote-form" data-mode="quote" class="btn btn-outline-light">Free Estimate</a></div>
 <figure class="hero-proof"><div class="photo-frame wide"><picture><source type="image/webp" srcset="kazzy-ko-hauling-owners-trailer-480.webp 480w, kazzy-ko-hauling-owners-trailer.webp 1400w" sizes="(min-width: 992px) 560px, 100vw" /><img src="kazzy-ko-hauling-owners-trailer.jpeg" alt="The two Kazzy &amp; Ko Hauling owners in front of their trailer" width="1400" height="762" loading="lazy" decoding="async" /></picture></div><figcaption class="hero-quote"><span class="stars" aria-hidden="true">★★★★★</span><span class="q">“Friendly, prompt and careful carrying furniture.”</span><span class="who">Bet Brown · Google review</span></figcaption></figure>
 </div>
 <div class="quote-card" id="quote-form">
-<div class="quote-card-header"><h2 data-h data-quote="Get Your Free Cleanout Quote" data-book="Book Your Time Slot">Get Your Free Cleanout Quote</h2><p data-p data-quote="Takes 30 seconds. We usually reply within an hour (6 AM to 9 PM, daily)." data-book="Pick a day and a half-day (6-hour) arrival block. We text you to confirm.">Takes 30 seconds. We usually reply within an hour (6 AM to 9 PM, daily).</p></div>
+<div class="quote-card-header"><h2 data-h data-quote="Get Your Free Cleanout Estimate" data-book="Book Your Time Slot">Get Your Free Cleanout Estimate</h2><p data-p data-quote="Takes 30 seconds. We usually reply within an hour (6 AM to 9 PM, daily)." data-book="Pick a day and a half-day (6-hour) arrival block. We text you to confirm.">Takes 30 seconds. We usually reply within an hour (6 AM to 9 PM, daily).</p></div>
 <form name="google-ads-quote" method="POST" action="/thank-you.html" enctype="multipart/form-data" data-netlify="true" netlify-honeypot="bot-field" class="lp-form">
 <input type="hidden" name="form-name" value="google-ads-quote" />
 <input type="hidden" name="source_page" value="Google Ads - Property Cleanouts" />
@@ -158,8 +163,8 @@ document.addEventListener('click', function (e) {
 <input type="hidden" name="preferred_timing" value="" />
 <input type="hidden" name="item_location" value="" />
 <div class="lp-modes" data-book-ui role="radiogroup" aria-label="How would you like to get started?">
-<label class="mode-opt"><input type="radio" name="schedule_method" value="Contact me to schedule" checked /><span class="mode-title">Get a free quote</span><span class="mode-sub">Send details, we reply in about an hour</span></label>
-<label class="mode-opt"><input type="radio" name="schedule_method" value="Book a time slot online" /><span class="mode-title">Book a time slot</span><span class="mode-sub" data-next>Pick your arrival window</span></label>
+<label class="mode-opt"><input type="radio" name="schedule_method" value="Contact me to schedule" checked /><span class="mode-title">Get a free estimate</span><span class="mode-sub">Send details, we reply in about an hour</span></label>
+<label class="mode-opt"><input type="radio" name="schedule_method" value="Book a time slot online" /><span class="mode-title">Book now</span><span class="mode-sub" data-next>Pick your arrival window</span></label>
 </div>
 <p class="hidden-honeypot"><label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
 <div class="form-row">
@@ -175,7 +180,7 @@ document.addEventListener('click', function (e) {
 </div>
 <div class="form-group"><label for="job_description" class="form-label">What needs to go? *</label><textarea id="job_description" name="job_description" class="form-control" placeholder="e.g. a full garage and basement after a move, about 2 stories, access is easy" required></textarea></div>
 <fieldset class="form-group mini-calc book-only">
-<legend class="form-label">How much stuff is there? <span class="opt">(optional, for a quick quote)</span></legend>
+<legend class="form-label">How much stuff is there? <span class="opt">(optional, for a quick estimate)</span></legend>
 <div class="size-chips-wrap"><div class="size-chips">
 <label class="size-chip"><input type="radio" name="load_size" value="1 bulky item ($145)" data-price="$145" /><span class="size-chip-name">1 bulky item</span><span class="size-chip-hint">A couch, recliner, mattress or appliance</span><span class="size-chip-bar"><i style="width:6%"></i></span><span class="size-chip-price">$145</span></label>
 <label class="size-chip"><input type="radio" name="load_size" value="2 bulky items ($195)" data-price="$195" /><span class="size-chip-name">2 bulky items</span><span class="size-chip-hint">Couch and loveseat, or washer and dryer</span><span class="size-chip-bar"><i style="width:12%"></i></span><span class="size-chip-price">$195</span></label>
@@ -199,10 +204,10 @@ document.addEventListener('click', function (e) {
 </div>
 <div class="form-group book-only"><label for="heard_about" class="form-label">How did you hear about us? <span class="opt">(optional)</span></label>
 <select id="heard_about" name="heard_about" class="form-control"><option value="">Select one</option><option>Google search</option><option>Google Maps or Google reviews</option><option>Facebook or Instagram</option><option>Nextdoor</option><option>Saw your truck or trailer</option><option>Friend, family or neighbor</option><option>Used you before</option><option>Other</option></select></div>
-<div class="form-group book-only"><label for="job_photo" class="form-label">Photo for a more accurate quote <span class="opt">(optional)</span></label>
+<div class="form-group book-only"><label for="job_photo" class="form-label">Photo for a more accurate estimate <span class="opt">(optional)</span></label>
 <div class="file-input-wrapper"><input type="file" id="job_photo" name="job_photo" accept="image/*" /><div data-file-label hidden></div></div></div>
 <p class="form-error" role="alert" hidden></p>
-<button type="submit" class="btn btn-primary btn-block">Get My Free Quote →</button>
+<button type="submit" class="btn btn-primary btn-block">Get My Free Estimate →</button>
 <p class="form-microcopy">No obligation. By submitting, you agree we can call or text you about your request. Rather text? Send photos to <a href="sms:+14143886289">(414) 388-6289</a>.</p>
 </form>
 </div>
@@ -222,37 +227,37 @@ document.addEventListener('click', function (e) {
 <section class="section" id="owners"><div class="container"><div class="split"><div>
 <div class="eyebrow eyebrow-dark">Locally owned</div>
 <h2>You get Ben or Jordan, not a call center</h2>
-<p>Ben and Jordan run Kazzy &amp; Ko Hauling together. There is no office staff. They answer the phone, give the quotes, do the lifting and haul it all away themselves.</p>
+<p>Ben and Jordan run Kazzy &amp; Ko Hauling together. There is no office staff. They answer the phone, give the estimates, do the lifting and haul it all away themselves.</p>
 <ul class="proof-points">
-<li><span class="ico">1</span><div><strong>Free quote first</strong><span>Send a few photos or fill out the form. You know the price range before anyone shows up.</span></div></li>
+<li><span class="ico">1</span><div><strong>Free estimate first</strong><span>Send a few photos or fill out the form. You know the price range before anyone shows up.</span></div></li>
 <li><span class="ico">2</span><div><strong>You hear from us</strong><span>We text you the morning of your job and let you know when we are on the way.</span></div></li>
 <li><span class="ico">3</span><div><strong>Care inside your home</strong><span>Narrow stairs, tight corners, nice wood floors. We take our time and pad what needs padding.</span></div></li>
 </ul>
-<a href="#quote-form" class="btn btn-primary">Get a Free Quote</a></div>
+<a href="#quote-form" class="btn btn-primary">Get a Free Estimate</a></div>
 <div class="photo-frame square"><span class="photo-tag">Ben &amp; Jordan</span><picture><source type="image/webp" srcset="junk-removal-milwaukee-truck-trailer-480.webp 480w, junk-removal-milwaukee-truck-trailer.webp 800w" sizes="(min-width: 992px) 560px, 100vw" /><img src="junk-removal-milwaukee-truck-trailer.jpeg" alt="Ben and Jordan with the Kazzy &amp; Ko Hauling truck and trailer" width="800" height="800" loading="lazy" decoding="async" /></picture></div></div></div></section>
 <section class="section section-alt" id="what-we-clear"><div class="container"><div class="split"><div>
 <h2>Cleanouts we handle</h2><p>Big or small, one room or the whole property. We work with homeowners, landlords, property managers and families.</p><ul class="check-list"><li><strong>Garage and basement cleanouts</strong></li><li><strong>Estate cleanouts</strong> after a loss or a sale</li><li><strong>Rental, eviction and foreclosure cleanouts</strong></li><li><strong>Hoarder house cleanouts</strong>, handled with care</li><li><strong>Office and commercial cleanouts</strong></li></ul>
-<a href="#quote-form" class="btn btn-primary">Get Your Free Quote</a></div>
+<a href="#quote-form" class="btn btn-primary">Get Your Free Estimate</a></div>
 <div class="ba-grid"><div class="photo-frame"><span class="photo-tag">Before</span><picture><source type="image/webp" srcset="hoarder-cleanout-bedroom-before-480.webp 480w, hoarder-cleanout-bedroom-before.webp 750w" sizes="(min-width: 992px) 560px, 100vw" /><img src="hoarder-cleanout-bedroom-before.jpeg" alt="Cluttered room before a cleanout" width="750" height="1000" loading="lazy" decoding="async" /></picture></div><div class="photo-frame"><span class="photo-tag">After</span><picture><source type="image/webp" srcset="hoarder-cleanout-bedroom-after-480.webp 480w, hoarder-cleanout-bedroom-after.webp 750w" sizes="(min-width: 992px) 560px, 100vw" /><img src="hoarder-cleanout-bedroom-after.jpeg" alt="The same space cleared out after the cleanout" width="750" height="1000" loading="lazy" decoding="async" /></picture></div></div></div></div></section>
 <section class="section" id="pricing"><div class="container">
 <div class="section-header"><h2>Simple pricing by trailer load</h2><p>You pay for how much of our 14-cubic-yard trailer your items fill. Labor is included, and the final price is set on site once everything is loaded.</p></div>
 <div class="lp-prices"><div class="pricing-card"><h3>1 bulky item</h3><div class="price-amount">$145</div><p class="price-volume">A couch, recliner, mattress or appliance</p></div><div class="pricing-card"><h3>2 bulky items</h3><div class="price-amount">$195</div><p class="price-volume">Couch and loveseat, or washer and dryer</p></div><div class="pricing-card"><h3>1/4 trailer</h3><div class="price-amount">$250</div><p class="price-volume"><strong>3.5 cubic yards</strong><br>3–5 pieces of furniture or a stack of bags and boxes</p></div><div class="pricing-card"><h3>1/2 trailer</h3><div class="price-amount">$400</div><p class="price-volume"><strong>7 cubic yards</strong><br>6–8 pieces of furniture plus bags and boxes</p></div><div class="pricing-card"><h3>3/4 trailer</h3><div class="price-amount">$550</div><p class="price-volume"><strong>10.5 cubic yards</strong><br>8–10 pieces of furniture plus bags and boxes</p></div><div class="pricing-card featured"><h3>Full trailer</h3><div class="price-amount">$700</div><p class="price-volume"><strong>14 cubic yards</strong><br>12–15 pieces of furniture plus bags and small items</p></div></div>
 <p class="curb-note" style="margin-top:1.25rem"><strong>Curbside pickup?</strong> Items already at the curb or in the driveway are $125 for one or $175 for two.</p>
-<ul class="lp-incl"><li>Free quote first</li><li>Labor included</li><li>No obligation</li><li>Cash, card or check</li></ul>
+<ul class="lp-incl"><li>Free estimate first</li><li>Labor included</li><li>No obligation</li><li>Cash, card or check</li></ul>
 <p class="lp-note">A 3% fee applies to electronic payments. Demolition and specialty items are priced per job.</p>
-<div class="lp-section-cta"><a href="#quote-form" class="btn btn-primary">Get My Free Quote</a></div>
+<div class="lp-section-cta"><a href="#quote-form" class="btn btn-primary">Get My Free Estimate</a></div>
 </div></section>
 <section class="section section-alt" id="two-ways"><div class="container">
 <div class="section-header"><h2>Two easy ways to get it gone</h2><p>Pick the one that fits your day. Either way, you deal directly with the owners.</p></div>
 <div class="two-ways">
-<div class="way-card"><h3>Get a Free Quote</h3><p>Send a few photos or a short description. We price your job and reply in about an hour, no obligation.</p><a href="#quote-form" data-mode="quote" class="btn btn-primary">Get a Free Quote</a><span class="way-note">✓ No pressure, no obligation</span></div>
-<div class="way-card way-book" data-book-ui><span class="way-flag" data-next-flag hidden></span><h3>Book a Time Slot</h3><p>Need it gone soon? Pick your day and arrival window now. Your time is held right away and we text you the morning of.</p><a href="#quote-form" data-mode="book" class="btn btn-navy">Book a Time Slot</a><span class="way-note">✓ Final price set on site, based on trailer space</span></div>
+<div class="way-card"><h3>Get a Free Estimate</h3><p>Send a few photos or a short description. We price your job and reply in about an hour, no obligation.</p><a href="#quote-form" data-mode="quote" class="btn btn-primary">Get a Free Estimate</a><span class="way-note">✓ No pressure, no obligation</span></div>
+<div class="way-card way-book" data-book-ui><span class="way-flag" data-next-flag hidden></span><h3>Book Now</h3><p>Need it gone soon? Pick your day and arrival window now. Your time is held right away and we text you the morning of.</p><a href="#quote-form" data-mode="book" class="btn btn-navy">Book Now</a><span class="way-note">✓ Final price set on site, based on trailer space</span></div>
 </div>
 </div></section>
 <section class="section" id="how"><div class="container"><div class="section-header"><h2>How it works</h2></div>
 <div class="steps">
 <div class="step"><h3>Send us the details</h3><p>Fill out the form, call, or text photos to (414) 388-6289. We usually reply within an hour.</p></div>
-<div class="step"><h3>Get your quote</h3><p>We price your job from your photos or description. The final price is set on site based on how much of the trailer your items fill.</p></div>
+<div class="step"><h3>Get your estimate</h3><p>We price your job from your photos or description. The final price is set on site based on how much of the trailer your items fill.</p></div>
 <div class="step"><h3>We do the work</h3><p>We do all the sorting, lifting and loading, donate or recycle what we can, and clear the space when we are done.</p></div>
 </div></div></section>
 <section class="section section-alt" id="faq"><div class="container"><div class="section-header"><h2>Common questions</h2></div><div class="faq-list">
@@ -268,15 +273,15 @@ document.addEventListener('click', function (e) {
 <div class="lp-areas-grid"><div class="lp-area"><h3>Milwaukee County</h3><p>Milwaukee, Wauwatosa, West Allis, Oak Creek, Franklin, Greenfield, Shorewood, Whitefish Bay, Glendale, Cudahy, South Milwaukee</p></div><div class="lp-area"><h3>Waukesha County</h3><p>Brookfield, Waukesha, New Berlin, Menomonee Falls, Elm Grove, Pewaukee, Muskego, Sussex, Hartland, Delafield, Oconomowoc</p></div><div class="lp-area"><h3>Racine County</h3><p>Racine, Mount Pleasant, Caledonia, Sturtevant, Burlington, Waterford, Union Grove</p></div><div class="lp-area"><h3>Ozaukee County</h3><p>Mequon, Cedarburg, Grafton, Thiensville, Port Washington, Saukville</p></div></div></div></section>
 <section class="cta-band"><div class="container">
 <h2>Ready to clear it out?</h2>
-<p>Text a photo to (414) 388-6289 for a free quote. We usually reply within an hour.</p>
-<div class="hero-actions"><a href="#quote-form" data-mode="quote" class="btn btn-primary">Get a Free Quote</a><a href="#quote-form" data-mode="book" data-book-ui class="btn btn-outline-light">Book a Time Slot</a><a href="sms:+14143886289" class="btn btn-outline-light">Text Photos</a><a href="tel:+14143886289" class="btn btn-outline-light"><span aria-hidden="true">📞</span> (414) 388-6289</a></div>
+<p>Text a photo to (414) 388-6289 for a free estimate. We usually reply within an hour.</p>
+<div class="hero-actions"><a href="#quote-form" data-mode="quote" class="btn btn-primary">Get a Free Estimate</a><a href="#quote-form" data-mode="book" data-book-ui class="btn btn-outline-light">Book Now</a><a href="sms:+14143886289" class="btn btn-outline-light">Text Photos</a><a href="tel:+14143886289" class="btn btn-outline-light"><span aria-hidden="true">📞</span> (414) 388-6289</a></div>
 </div></section>
 </main>
 <footer class="site-footer"><div class="container"><div class="footer-bottom">
 <span>© 2026 Kazzy &amp; Ko Hauling LLC. Licensed &amp; insured in Wisconsin.</span>
 <span><a href="privacy.html">Privacy Policy</a> · <a href="./">Full website</a></span>
 </div></div></footer>
-<div class="mobile-sticky-bar"><a href="tel:+14143886289" class="btn btn-navy" aria-label="Call (414) 388-6289"><span aria-hidden="true">📞</span> (414) 388-6289</a><a href="#quote-form" class="btn btn-primary">Free Quote</a></div>
+<div class="mobile-sticky-bar"><a href="tel:+14143886289" class="btn btn-navy" aria-label="Call (414) 388-6289"><span aria-hidden="true">📞</span> (414) 388-6289</a><a href="#quote-form" class="btn btn-primary">Free Estimate</a></div>
 <script src="app.js" defer></script>
 <script>(function () {
   var PREVIEW = false, LONG = true;
@@ -424,7 +429,7 @@ document.addEventListener('click', function (e) {
     zip.required = true; address.required = on; dateIn.required = on;
     if (!note.textContent) note.textContent = 'Times are sized to your job. Each one shows your arrival window.';
     card.querySelectorAll('[data-h],[data-p]').forEach(function (el) { el.textContent = el.getAttribute(on ? 'data-book' : 'data-quote'); });
-    submit.textContent = on ? 'Book My Time Slot →' : 'Get My Free Quote →';
+    submit.textContent = on ? 'Book My Time Slot →' : 'Get My Free Estimate →';
     if (on && !dateReady) {
       dateReady = true; var t = today(); dateIn.min = t; dateIn.max = addDays(t, 30);
       if (!dateIn.value) dateIn.value = nextDate || addDays(t, 1);
@@ -517,7 +522,7 @@ document.addEventListener('click', function (e) {
         HTMLFormElement.prototype.submit.call(form);
       }).catch(function () {
         submit.disabled = false; submit.textContent = 'Book My Time Slot →';
-        err.textContent = 'We could not reach the booking system. Choose "Get a free quote" or call (414) 388-6289.'; err.hidden = false;
+        err.textContent = 'We could not reach the booking system. Choose "Get a free estimate" or call (414) 388-6289.'; err.hidden = false;
       });
   });
 
