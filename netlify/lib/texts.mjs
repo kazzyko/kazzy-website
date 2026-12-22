@@ -76,7 +76,7 @@ export const TEMPLATES = {
 export const VAR_HELP = {
   first: "customer's first name", sender: "Ben or Jordan (who tapped it)", when: "booked day and arrival window",
   day: "job day, e.g. Friday, Dec 5", arrival: "\"an arrival window of 9–10 AM\" or \"an arrival time of 8 AM\"",
-  time: "arrival time, e.g. 8 AM", window: "arrival window, e.g. 9–10 AM", eta: "\"in about 15 minutes\"",
+  time: "arrival time, e.g. 8 AM", window: "arrival window, e.g. 9–10 AM", eta: "\"in approximately 15 minutes\"",
   day_word: "\"today\" or \"yesterday\"", review_link: "your Google review link",
 };
 
