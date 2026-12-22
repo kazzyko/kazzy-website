@@ -355,9 +355,8 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     readInv();
     S.inv.email = String(S.inv.email || '').trim();
     // Required unless the booking already has it (Dec 22, 2026), e.g. an estimate that turned into a job
-    if (S.inv.noEmail) S.inv.email = '';
-    else if (!S.inv.email) { toast('Ask for their email, or tap No email.'); return; }
-    else if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return; }
+    if (!S.inv.email) { toast('Ask for their email. It’s required for the invoice.'); return; }
+    if (!emailOk(S.inv.email)) { S.inv.emailOnFile = false; toast('Check the email address. It looks mistyped.'); return; }
     var I = S.inv, body = { jobId: I.jobId, name: I.name, phone: I.phone, address: I.address, email: I.email, description: I.description, amount: I.amount, service: I.service, by: S.by };
     for (var k in extra) body[k] = extra[k];
     I.busy = true; I.choose = null; I.dup = null; render();
@@ -397,8 +396,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       '<div class="form" style="padding:0;align-items:end">' + f('name', 'NAME', 'Jane Smith', '', true) + f('phone', 'PHONE', '414-555-0123', 'tel') +
       '<div><button type="button" id="inv3" class="mini' + (I.fee ? ' on' : '') + '" data-a="invfee" aria-pressed="' + (I.fee ? 'true' : 'false') + '" style="width:100%;min-height:40px;font-size:16px;margin-bottom:6px">' + (I.fee ? '✓ 3% added' : '+3%') + '</button><label class="lb" for="inv-amount">AMOUNT ($)</label><input id="inv-amount" type="text" inputmode="decimal" value="' + esc(I.amount) + '" placeholder="200" style="font-weight:800;font-size:18px"></div>' +
       (I.emailOnFile ? '<div class="span2" style="display:flex;align-items:center;gap:8px;font-size:15.5px;color:#44536f"><span style="flex:1;min-width:0;overflow-wrap:anywhere">Email from booking: <b>' + esc(I.email) + '</b></span><button type="button" class="mini" data-a="invemail" style="flex:none">Change</button></div>' :
-        '<div class="span2"><label class="lb" for="inv-email">EMAIL (required)</label><div style="display:flex;gap:6px"><input id="inv-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" style="flex:1;min-width:0" value="' + esc(I.noEmail ? '' : I.email) + '" placeholder="' + (I.noEmail ? 'No email given' : 'jane@email.com') + '"' + (I.noEmail ? ' disabled' : '') + '>' +
-        '<button type="button" class="mini' + (I.noEmail ? ' on' : '') + '" data-a="invnoemail" aria-pressed="' + (I.noEmail ? 'true' : 'false') + '" style="flex:none;min-height:40px;font-size:15.5px">' + (I.noEmail ? '✓ No email' : 'No email') + '</button></div></div>') +
+        '<div class="span2"><label class="lb" for="inv-email">EMAIL (required)</label><input id="inv-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(I.email) + '" placeholder="jane@email.com"></div>') +
       f('address', 'SERVICE ADDRESS', 'Street, City, WI ZIP', '', true) +
       '<div class="span2"><label class="lb" for="inv-service">SERVICE</label><select id="inv-service">' + QB_SERVICES.map(function (x) { return '<option' + (I.service === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
       f('description', 'WHAT WE HAULED (shows on the invoice)', 'Couch, loveseat', '', true) + '</div>' +
@@ -926,7 +924,6 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'by': S.by = v; store('kk-by', v); break;
       case 'tab': S.tab = v; S.overlay = null; if (v === 'office') loadQb(); if (v === 'jobs') loadJobs(); if (v === 'leads') loadLeads(); if (v === 'tracker') loadTracker(); if (v === 'office') { S.o.page = 'home'; loadOffice(); loadTexts('next'); } break;
       case 'invemail': readInv(); S.inv.emailOnFile = false; break;
-      case 'invnoemail': readInv(); S.inv.noEmail = !S.inv.noEmail; break;
       case 'tools': S.overlay = 'tools'; break;
       case 'calc': S.overlay = 'tools'; S.tool = 'calc'; break;
       case 'sizes': S.overlay = 'tools'; S.tool = 'prices'; break;
