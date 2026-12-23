@@ -58,17 +58,18 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 .mk.old .live{display:none}
 .mk .aim{position:absolute;inset:0;transition:transform .9s ease;filter:drop-shadow(0 2px 5px rgba(15,37,87,.45))}
 .mk .aim svg{display:block;width:100%;height:100%}
-/* our trailer with the two of us in it, riding above the exact spot */
-.rig{position:absolute;left:50%;bottom:calc(100% + 4px);width:156px;height:104px;margin-left:-78px;filter:drop-shadow(0 4px 6px rgba(10,20,50,.34))}
+/* our truck with the two of us in it, riding above the exact spot */
+.rig{position:absolute;left:50%;bottom:calc(100% + 4px);width:178px;height:110px;margin-left:-89px;filter:drop-shadow(0 4px 6px rgba(10,20,50,.34))}
 .rig i{position:absolute;display:block;background:center/100% 100% no-repeat}
-.rig .body{left:0;bottom:11px;width:156px;height:44.500px;background-image:url(/live-map-trailer-right.webp)}
-.rig.west .body{background-image:url(/live-map-trailer-left.webp)}
-.rig .w{bottom:0;width:22px;height:22px;background-image:url(/live-map-wheel.webp)}
-.rig .w1{left:46.300px}.rig .w2{left:73.400px}
-.rig.west .w1{left:60.600px}.rig.west .w2{left:87.700px}
-.rig .h{width:68px;transform-origin:50% 100%}
-.rig .h1{left:9px;bottom:40px;height:74px;background-image:url(/live-map-head-1.webp)}
-.rig .h2{left:78px;bottom:47px;height:70.700px;background-image:url(/live-map-head-2.webp)}
+.rig .body{left:0;bottom:4.600px;width:178px;height:53px;background-image:url(/live-map-truck-right.webp)}
+.rig.west .body{background-image:url(/live-map-truck-left.webp)}
+.rig .w{bottom:0;width:23.700px;height:23.700px;background-image:url(/live-map-truck-wheel.webp)}
+.rig .w1{left:27.800px}.rig .w2{left:134.100px}
+.rig.west .w1{left:20.200px}.rig.west .w2{left:126.500px}
+.rig .h{width:60px;transform-origin:50% 100%}
+.rig .h1{left:60px;bottom:43px;height:65.400px;background-image:url(/live-map-head-1.webp)}
+.rig .h2{left:4px;bottom:36px;height:62.400px;background-image:url(/live-map-head-2.webp)}
+.rig.west .h1{left:58px}.rig.west .h2{left:114px}
 .go .w{animation:spin .9s linear infinite}.go .west .w{animation-direction:reverse}
 .go .body{animation:ride .5s ease-in-out infinite alternate}
 .go .h1{animation:bob 1s ease-in-out infinite alternate}.go .h2{animation:bob 1.250s ease-in-out -.6s infinite alternate}
@@ -143,12 +144,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
       fit(false);
     }
     if (!spot) { if (truck) { truck.remove(); truck = null; turn = null; touched = false; $('re').hidden = true; fit(true); } return; }
-    if (!truck && !touched) fit(false); // frame both spots first so the trailer shows up in place
+    if (!truck && !touched) fit(false); // frame both spots first so the truck shows up in place
     if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: RIG, iconSize: [42, 42] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
     else truck.setLatLng([spot.lat, spot.lng]);
     if (!touched) fit(true);
     var h = Number(spot.heading) || 0, el = truck.getElement(), side = Math.sin(h * Math.PI / 180);
-    if (Math.abs(side) > .2) el.querySelector('.rig').classList.toggle('west', side < 0); // the trailer faces the way we are driving
+    if (Math.abs(side) > .2) el.querySelector('.rig').classList.toggle('west', side < 0); // the truck faces the way we are driving
     el.classList.toggle('go', spot.age <= 90 && (!was || Math.abs(was.lat - spot.lat) + Math.abs(was.lng - spot.lng) > .0001)); // wheels only turn while the truck is moving
     was = { lat: spot.lat, lng: spot.lng };
     turn = turn === null ? h : turn + ((h - turn) % 360 + 540) % 360 - 180; // turn the short way round
