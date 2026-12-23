@@ -58,7 +58,23 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 .mk.old .live{display:none}
 .mk .aim{position:absolute;inset:0;transition:transform .9s ease;filter:drop-shadow(0 2px 5px rgba(15,37,87,.45))}
 .mk .aim svg{display:block;width:100%;height:100%}
-.mk .tag{position:absolute;left:50%;bottom:calc(100% + 5px);width:104px!important;height:auto!important;transform:translateX(-50%);filter:drop-shadow(0 3px 7px rgba(10,20,50,.4))}
+/* our trailer with the two of us in it, riding above the exact spot */
+.rig{position:absolute;left:50%;bottom:calc(100% + 4px);width:156px;height:104px;margin-left:-78px;filter:drop-shadow(0 4px 6px rgba(10,20,50,.34))}
+.rig i{position:absolute;display:block;background:center/100% 100% no-repeat}
+.rig .body{left:0;bottom:11px;width:156px;height:44.500px;background-image:url(/live-map-trailer-right.webp)}
+.rig.west .body{background-image:url(/live-map-trailer-left.webp)}
+.rig .w{bottom:0;width:22px;height:22px;background-image:url(/live-map-wheel.webp)}
+.rig .w1{left:46.300px}.rig .w2{left:73.400px}
+.rig.west .w1{left:60.600px}.rig.west .w2{left:87.700px}
+.rig .h{width:68px;transform-origin:50% 100%}
+.rig .h1{left:9px;bottom:40px;height:74px;background-image:url(/live-map-head-1.webp)}
+.rig .h2{left:78px;bottom:47px;height:70.700px;background-image:url(/live-map-head-2.webp)}
+.go .w{animation:spin .9s linear infinite}.go .west .w{animation-direction:reverse}
+.go .body{animation:ride .5s ease-in-out infinite alternate}
+.go .h1{animation:bob 1s ease-in-out infinite alternate}.go .h2{animation:bob 1.250s ease-in-out -.6s infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ride{to{transform:translateY(-1px)}}
+@keyframes bob{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}
 .home svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(15,37,87,.4))}
 @media (max-height:620px){#card{padding-top:14px}h1{font-size:35px}#who strong{font-size:15px;white-space:nowrap}#crew{gap:9px}#face{width:62px;height:46px}#steps{margin-top:13px}#crew{margin-top:13px;padding-top:13px}}
 @media (min-width:760px){#card>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}}
@@ -83,8 +99,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 (function () {
   var id = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)/) || [])[1] || '', $ = function (x) { return document.getElementById(x); };
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, place = null, spot = null, loading = false, turn = null;
-  var RIG = '<div class="live"></div><div class="aim"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#1d4ed8" stroke="#fff" stroke-width="3.500"/><path d="M22 11.500 30 31l-8-4.300L14 31z" fill="#fff"/></svg></div><img class="tag" src="/kazzy-ko-hauling-badge.webp" alt="">';
+  var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, place = null, spot = null, loading = false, turn = null, was = null;
+  var RIG = '<div class="live"></div><div class="aim"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#1d4ed8" stroke="#fff" stroke-width="3.500"/><path d="M22 11.500 30 31l-8-4.300L14 31z" fill="#fff"/></svg></div><div class="rig"><i class="h h1"></i><i class="h h2"></i><i class="body"></i><i class="w w1"></i><i class="w w2"></i></div>';
   var HOME = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.500" fill="#0f2557" stroke="#fff" stroke-width="2.500"/><path d="M18 9.500 9.500 17h2.300v8.500h4.400v-5h3.600v5h4.400V17h2.300z" fill="#f5c933"/></svg>';
 
   function set(el, v) { if (el.textContent !== v) el.textContent = v; }
@@ -106,7 +122,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   }
   function fit(slow) {
     if (!map) return;
-    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { paddingTopLeft: [66, 142], paddingBottomRight: [66, 66], maxZoom: 16, animate: !!slow && !calm });
+    var small = map.getSize().y < 380;
+    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { paddingTopLeft: [90, small ? 162 : 200], paddingBottomRight: [90, small ? 50 : 66], maxZoom: 16, animate: !!slow && !calm });
     else map.setView([place.lat, place.lng], 15, { animate: !!slow && !calm });
   }
   function draw() {
@@ -118,17 +135,25 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
       home = L.marker([place.lat, place.lng], { icon: L.divIcon({ className: 'home', html: HOME, iconSize: [40, 40] }), keyboard: false }).addTo(map);
       var hold = function () { touched = true; $('re').hidden = false; };
       map.on('dragstart', hold);
+      map.on('zoomend', function () { // no long glide across the screen after the map changes zoom
+        var m = truck && truck.getElement(); if (!m) return;
+        m.style.transition = 'none'; void m.offsetWidth; m.style.transition = '';
+      });
       $('map').addEventListener('touchstart', function (e) { if (e.touches.length > 1) hold(); }, { passive: true });
       fit(false);
     }
     if (!spot) { if (truck) { truck.remove(); truck = null; turn = null; touched = false; $('re').hidden = true; fit(true); } return; }
+    if (!truck && !touched) fit(false); // frame both spots first so the trailer shows up in place
     if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: RIG, iconSize: [42, 42] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
     else truck.setLatLng([spot.lat, spot.lng]);
     if (!touched) fit(true);
-    var h = Number(spot.heading) || 0;
+    var h = Number(spot.heading) || 0, el = truck.getElement(), side = Math.sin(h * Math.PI / 180);
+    if (Math.abs(side) > .2) el.querySelector('.rig').classList.toggle('west', side < 0); // the trailer faces the way we are driving
+    el.classList.toggle('go', spot.age <= 90 && (!was || Math.abs(was.lat - spot.lat) + Math.abs(was.lng - spot.lng) > .0001)); // wheels only turn while the truck is moving
+    was = { lat: spot.lat, lng: spot.lng };
     turn = turn === null ? h : turn + ((h - turn) % 360 + 540) % 360 - 180; // turn the short way round
-    truck.getElement().querySelector('.aim').style.transform = 'rotate(' + turn + 'deg)';
-    truck.getElement().classList.toggle('old', spot.age > 90);
+    el.querySelector('.aim').style.transform = 'rotate(' + turn + 'deg)';
+    el.classList.toggle('old', spot.age > 90);
   }
   $('re').onclick = function () { touched = false; $('re').hidden = true; fit(true); };
   function ago(sec) { return sec < 120 ? '1 minute ago' : Math.floor(sec / 60) + ' minutes ago'; }
