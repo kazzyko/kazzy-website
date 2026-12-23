@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Customer live map, opened from the link in the On way text (kazzykohauling.com/t/<code>). No ads or analytics tags on purpose. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#102a63">
+<title>Track your Kazzy &amp; Ko Hauling crew</title>
+<meta property="og:title" content="Track your Kazzy &amp; Ko Hauling crew">
+<meta property="og:description" content="See your crew on the map and when they'll arrive.">
+<meta property="og:image" content="https://kazzykohauling.com/logo.png">
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:#f4f8ff;color:#0f2557;font:500 17px/1.4 Barlow,system-ui,sans-serif}
+header{background:#102a63;color:#fff;display:flex;align-items:center;gap:11px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:4px solid #f5c933;font-weight:700;font-size:18px}
+header img{width:42px;height:42px}
+#say{padding:16px 18px 14px;background:#fff}
+h1{margin:0;font-size:29px;font-weight:800;line-height:1.15}
+#say p{margin:5px 0 0;color:#44536f}
+#map{flex:1;min-height:180px;background:#e6ecf6;z-index:0}
+#note{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#note svg{width:104px;height:104px}
+[hidden]{display:none!important}
+footer{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d5dff0}
+footer a{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:11px;font-weight:700;font-size:18px;text-decoration:none;color:#1d4ed8;border:2px solid #1d4ed8}
+footer a.p{background:#1d4ed8;color:#fff}
+a:focus-visible{outline:3px solid #f5c933;outline-offset:2px}
+.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 2px 8px rgba(15,37,87,.4)}
+.pin svg{width:60%;height:60%}
+.truck{background:#1d4ed8;border:3px solid #f5c933}
+.home{background:#fff;border:3px solid #102a63}
+.moving{transition:transform 1.2s linear}
+@media (prefers-reduced-motion:reduce){.moving{transition:none}}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</header>
+<main style="display:contents">
+<div id="say" aria-live="polite"><h1 id="t">Finding your crew…</h1><p id="s">One moment.</p></div>
+<div id="map" hidden role="img" aria-label="Map showing your crew's truck and your address"></div>
+<div id="note"><svg viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5h12v11h-12zM13.5 9.5h4.5l4.500 3.500v3.500h-9z"/><circle cx="6" cy="17.500" r="2" fill="#f5c933"/><circle cx="17.500" cy="17.500" r="2" fill="#f5c933"/></svg></div>
+</main>
+<footer><a href="tel:+14143886289">Call us</a><a class="p" href="sms:+14143886289">Text us</a></footer>
+<script>
+(function () {
+  var id = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)/) || [])[1] || '', $ = function (x) { return document.getElementById(x); };
+  var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, wantMap = null, loading = false;
+  var TRUCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 5.500h12v11h-12zM13.500 9.500h4.500l4.500 3.500v3.500h-9z"/><circle cx="6" cy="17.500" r="2" fill="#1d4ed8"/><circle cx="17.500" cy="17.500" r="2" fill="#1d4ed8"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" fill="#102a63"><path d="M12 3 2.500 11h2.700v9h5v-6h3.600v6h5v-9h2.700z"/></svg>';
+  function say(t, s) { if ($('t').textContent !== t) $('t').textContent = t; if ($('s').textContent !== s) $('s').textContent = s; }
+  function showMap(on) { $('map').hidden = !on; $('note').hidden = on; }
+  function dropMap() { if (map) { map.remove(); map = truck = home = null; } wantMap = null; showMap(false); }
+  function pin(cls, svg, n) { return L.divIcon({ className: cls === 'truck' ? 'moving' : '', html: '<div class="pin ' + cls + '" style="width:' + n + 'px;height:' + n + 'px">' + svg + '</div>', iconSize: [n, n] }); }
+  function leaflet(cb) {
+    if (window.L) return cb();
+    if (loading) return; loading = true;
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    var j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    j.onload = cb; j.onerror = function () { loading = false; }; document.head.appendChild(j);
+  }
+  function draw() {
+    var d = wantMap; if (!d || !window.L) return;
+    showMap(true);
+    var at = [d.lat, d.lng], h = [d.home.lat, d.home.lng];
+    if (!map) {
+      map = L.map('map', { zoomControl: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+      home = L.marker(h, { icon: pin('home', HOME, 40), keyboard: false }).addTo(map);
+      truck = L.marker(at, { icon: pin('truck', TRUCK, 54), keyboard: false, zIndexOffset: 500 }).addTo(map);
+      map.on('dragstart', function () { touched = true; });
+      $('map').addEventListener('touchstart', function (e) { if (e.touches.length > 1) touched = true; }, { passive: true });
+    } else truck.setLatLng(at);
+    if (!touched) map.fitBounds([at, h], { padding: [58, 58], maxZoom: 16 });
+  }
+  function ago(sec) { return sec < 60 ? 'less than a minute ago' : sec < 120 ? '1 minute ago' : Math.floor(sec / 60) + ' minutes ago'; }
+  function show() {
+    var d = last; if (!d) return;
+    var mins = 'Approximately ' + d.minutes + ' min away';
+    if (d.state === 'live') {
+      var age = d.age + (Date.now() - lastAt) / 1000;
+      say(mins, age > 90 ? 'Last seen ' + ago(age) + '. We’ll update the map when the signal is back.' : 'Your crew is on the way.');
+    } else if (d.state === 'leaving') say(mins, 'Your crew is just getting on the road. The map will show up here shortly.');
+    else if (d.state === 'waiting') say('Your crew is on the way', 'We can’t show the map right now. Call or text us if you need anything.');
+    else if (d.state === 'arrived') say('We’re here!', 'Your crew has arrived. Thanks for choosing Kazzy & Ko Hauling.');
+    else say('This link has ended', 'Live maps only work while we’re on the way to you. Call or text us with any questions.');
+  }
+  function next(ms) { clearTimeout(timer); if (!over && !document.hidden) timer = setTimeout(ask, ms); }
+  function ask() {
+    fetch('/api/track/' + encodeURIComponent(id || 'x'), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      last = d; lastAt = Date.now(); over = d.state === 'arrived' || d.state === 'ended';
+      if (d.state === 'live') { wantMap = d; leaflet(draw); draw(); } else dropMap();
+      show(); next(10000);
+    }).catch(function () { if (!last) say('Your crew is on the way', 'We’re having trouble loading the map. Trying again…'); else show(); next(15000); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else if (!over) ask(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !over) ask(); });
+  ask();
+})();
+</script>
+</body>
+</html>

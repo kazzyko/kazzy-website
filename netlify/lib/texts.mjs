@@ -54,8 +54,8 @@ export const TEMPLATES = {
   },
   omw: {
     label: "On my way", when: "When you tap On my way in the Jobs tab",
-    vars: ["first", "sender", "eta"],
-    text: "Hi {first}, this is {sender} with Kazzy & Ko Hauling. Our crew is on the way and should arrive {eta}. See you soon!",
+    vars: ["first", "sender", "eta", "track"],
+    text: "Hi {first}, this is {sender} with Kazzy & Ko Hauling. Our crew is on the way and should arrive {eta}. {track} See you soon!",
   },
   thanks_ask: {
     label: "Thank-you + review request", when: "7–10 PM after the job (or next morning), when no Google review was found",
@@ -77,6 +77,7 @@ export const VAR_HELP = {
   first: "customer's first name", sender: "Ben or Jordan (who tapped it)", when: "booked day and arrival window",
   day: "job day, e.g. Friday, Dec 5", arrival: "\"an arrival window of 9–10 AM\" or \"an arrival time of 8 AM\"",
   time: "arrival time, e.g. 8 AM", window: "arrival window, e.g. 9–10 AM", eta: "\"in approximately 15 minutes\"",
+  track: "live map link (left out when the truck's GPS isn't connected)",
   day_word: "\"today\" or \"yesterday\"", review_link: "your Google review link",
 };
 

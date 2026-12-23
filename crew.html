@@ -335,7 +335,10 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   }
   // QuickBooks (Dec 14, 2026): when connected, the Invoice button creates the invoice directly
   var QB_SERVICES = ['Junk Removal', 'Demolition', 'Shed Demolition', 'Hot tub demolition', 'Rocks & Concrete Removal', 'Snow Removal', 'Leaf & debris removal', 'Aquatic Weed Removal'];
-  function loadQb() { api('qbo/status').then(function (d) { if (d._status === 200) { S.qb = d; render(); } }); }
+  function loadQb() {
+    api('qbo/status').then(function (d) { if (d._status === 200) { S.qb = d; render(); } });
+    api('bouncie/status').then(function (d) { if (d._status === 200) { S.gps = d; render(); } });
+  }
   function readInv() {
     if (!S.inv) return;
     ['name', 'phone', 'email', 'address', 'description', 'amount', 'service'].forEach(function (k) { var el = $('#inv-' + k); if (el) S.inv[k] = el.value; });
@@ -379,6 +382,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     if (!navigator.geolocation) { fail('This phone can’t share its location. Pick a time below.'); return; }
     navigator.geolocation.getCurrentPosition(function (p) {
       if (S.eta !== E) return;
+      E.at = { lat: p.coords.latitude, lng: p.coords.longitude };
       api('eta', { id: job.id, lat: p.coords.latitude, lng: p.coords.longitude }).then(function (d) {
         if (S.eta !== E) return;
         if (d._status !== 200) { fail((d.error || 'Couldn’t get the drive time.') + ' Pick a time below.'); return; }
@@ -564,7 +568,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   }
 
   // ---------------- Office (owner request, Dec 4, 2026): home, texts, automations & documents
-  var SAMPLE = { first: 'Sarah', when: 'Fri, Dec 5, 9–10 AM', day: 'Friday, Dec 5', arrival: 'an arrival window of 9–10 AM', time: '8 AM', window: '9–10 AM', eta: 'in approximately 15 minutes', day_word: 'today', review_link: 'https://g.page/r/CbPPnDLqTttWEAE/review' };
+  var SAMPLE = { first: 'Sarah', when: 'Fri, Dec 5, 9–10 AM', day: 'Friday, Dec 5', arrival: 'an arrival window of 9–10 AM', time: '8 AM', window: '9–10 AM', eta: 'in approximately 15 minutes', track: 'Track us live: https://kazzykohauling.com/t/…', day_word: 'today', review_link: 'https://g.page/r/CbPPnDLqTttWEAE/review' };
   function fillT(text, vars) {
     var out = String(text);
     if (!vars.first) out = out.replace(/ ?\{first\}/g, '');
@@ -704,8 +708,15 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       card('auto', '⚙️', 'Automations & documents', 'What runs on its own, plus every report and doc') +
       card('money', '💵', 'Money', 'Weekly profit split, revenue and expenses', true) +
       card('customers', '📍', 'Customers & map', 'Every customer, their history, and a map') +
-      qbCard() +
+      qbCard() + gpsCard() +
       card('leads', '📈', 'Leads & traffic', 'Where leads come from, website visits and Google rankings', true);
+  }
+  function gpsCard() {
+    var g = S.gps;
+    if (!g || !g.configured) return '';
+    var shell = function (sub, right) { return '<div class="ocard"><span class="ic">🚚</span><span style="flex:1"><b>Truck GPS</b><span>' + sub + '</span></span>' + right + '</div>'; };
+    if (g.connected) return shell('Connected to Bouncie' + (g.truck ? ' (' + esc(g.truck) + ')' : '') + '. On way texts include a live map link.', '<button class="mini" data-a="gpsdisc">Disconnect</button>');
+    return shell('Connect Bouncie so On way texts include a live map link.', '<a class="btnp" href="/api/crew/bouncie/connect" style="display:flex;align-items:center;text-decoration:none;font-size:15.5px;padding:0 12px;min-height:38px">Connect</a>');
   }
   function qbCard() {
     var q = S.qb;
@@ -905,7 +916,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       return '<div class="ov c" data-a="close"><div class="sheet" data-stop><div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:17.5px">Text ' + esc(S.omw.first || S.omw.name) + ': on the way</b><button class="x" data-a="close" aria-label="Cancel">×</button></div>' +
         '' + etaBox() + '<div style="font-size:14.5px;color:#44536f;margin-bottom:8px">Or pick a time:</div><div class="etas">' + ['Now', '15 min', '30 min', '45 min'].map(function (e) { return '<button data-a="sendomw" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:6px"><input id="omw-min" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom, e.g. 28" aria-label="Custom minutes" style="flex:1;min-width:0"><span style="align-self:center;font-size:15.5px;color:#44536f">min</span><button class="btnp" data-a="sendomwc" style="padding:0 14px">Send</button></div>' +
-        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in approximately ' + (S.eta && S.eta.state === 'ok' ? S.eta.minutes + ' minute' + (S.eta.minutes === 1 ? '' : 's') : '[time]') + '. See you soon!”</div></div></div>';
+        '<div style="background:#f4f8ff;border-radius:9px;padding:8px 10px;font-size:15.5px;line-height:1.4;margin-top:10px;color:#334a75">“Hi ' + esc(S.omw.first || '') + ', this is ' + esc(S.by) + ' with Kazzy &amp; Ko Hauling. Our crew is on the way and should arrive in approximately ' + (S.eta && S.eta.state === 'ok' ? S.eta.minutes + ' minute' + (S.eta.minutes === 1 ? '' : 's') : '[time]') + '. ' + (S.gps && S.gps.connected ? 'Track us live: <span style="color:#1d4ed8;text-decoration:underline">[link]</span> ' : '') + 'See you soon!”</div></div></div>';
     }
     if (S.overlay === 'inv' && S.inv) return invView();
     if (S.overlay === 'ltlead') return ltDetail();
@@ -988,6 +999,9 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       case 'invpick': sendInv({ customerId: v }); return;
       case 'invnew': sendInv({ newCustomer: true }); return;
       case 'invforce': sendInv({ force: true, customerId: '' }); return;
+      case 'gpsdisc':
+        if (!window.confirm('Disconnect the truck GPS? On way texts go out without the live map.')) return;
+        api('bouncie/disconnect', {}).then(function () { toast('Truck GPS disconnected.'); loadQb(); }); return;
       case 'qbdisc':
         if (!window.confirm('Disconnect QuickBooks? The Invoice button goes back to copying a line for Claude.')) return;
         api('qbo/disconnect', {}).then(function () { toast('QuickBooks disconnected.'); loadQb(); }); return;
@@ -1012,7 +1026,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
         // falls through to send
       case 'sendomw':
         var job = S.omw; S.overlay = null; render();
-        api('omw', { id: job.id, eta: v, by: S.by }).then(function (d) { if (d._status === 200) { job.omwSent = true; toast('Sent to ' + (job.first || job.name) + ': on the way, ' + (v === 'Now' ? 'a few minutes' : 'approximately ' + v) + '.'); } else toast(d.error || 'Text failed.'); });
+        api('omw', { id: job.id, eta: v, by: S.by, at: (S.eta && S.eta.id === job.id && S.eta.at) || null }).then(function (d) { if (d._status === 200) { job.omwSent = true; toast('Sent to ' + (job.first || job.name) + ': on the way, ' + (v === 'Now' ? 'a few minutes' : 'approximately ' + v) + (d.tracking ? ', with the live map' : S.gps && S.gps.connected ? '. No live map this time' : '') + '.'); } else toast(d.error || 'Text failed.'); });
         return;
       case 'receipt':
         var j = S.jobs.filter(function (x) { return x.id === v; })[0];

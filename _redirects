@@ -145,3 +145,6 @@
 /trailer-closeup-800.webp                     /junk-removal-trailer-14-yard-800.webp                301
 /trailer-closeup.jpeg                         /junk-removal-trailer-14-yard.jpeg                    301
 /trailer-closeup.webp                         /junk-removal-trailer-14-yard.webp                    301
+
+# Customer live map: kazzykohauling.com/t/<private code>
+/t/*    /track.html    200

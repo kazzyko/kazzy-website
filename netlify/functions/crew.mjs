@@ -13,6 +13,9 @@
 //   GET  /api/crew/qbo/status | qbo/connect | qbo/callback, POST qbo/disconnect, POST qbo/invoice -> QuickBooks
 //        (Invoice button creates the invoice directly; see netlify/lib/quickbooks.mjs)
 //
+//   GET  /api/crew/bouncie/status | bouncie/connect | bouncie/callback, POST bouncie/disconnect -> truck GPS for the
+//        live map link in the On way text (see netlify/lib/tracking.mjs)
+//
 // Netlify environment variables: CREW_PIN (the login PIN), plus the ones the booking form and
 // texts already use (GOOGLE_SERVICE_ACCOUNT, GOOGLE_CALENDAR_ID, GMAIL_APP_PASSWORD, PING_TO).
 // Changing CREW_PIN logs every phone out. Phone bookings never fire GA, the Meta pixel or Google Ads:
@@ -28,6 +31,8 @@ import { phoneOf, firstNameOf, SKIP_TITLE } from "./job-reminders.mjs";
 import { compose, loadSettings, queueOut } from "../lib/texts.mjs";
 import { buildCustomers, addPins } from "../lib/customers.mjs";
 import * as QB from "../lib/quickbooks.mjs";
+import { driveTime } from "../lib/drive.mjs";
+import * as TRACK from "../lib/tracking.mjs";
 import { AUTOMATIONS, DOCS, textsState, saveTemplate, toggleTemplate, setPaused, upcoming, skipText, textLog, leadTracker, logLead, updateLead } from "../lib/office.mjs";
 
 const COOKIE = "kkcrew";
@@ -87,33 +92,10 @@ async function queueText(to, body, pingText, kind, name) {
   return result;
 }
 
-// Drive time with live traffic. Asks Google's Routes API first; if Google refuses it for this key (Dec 22, 2026:
-// "Permission denied on the service"), asks Places (already used for address search), which can return the same drive time.
-async function driveTime(lat, lng, address, key) {
-  const ask = async (label, url, mask, body) => {
-    const g = await fetch(url, { method: "POST", signal: AbortSignal.timeout(6000), headers: { "content-type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": mask }, body: JSON.stringify(body) }).catch(() => null);
-    const d = g ? await g.json().catch(() => ({})) : {};
-    if (g && g.ok) return d;
-    const why = (d?.error?.details || []).map((x) => x.reason).filter(Boolean).join(",");
-    console.error(`Drive time (${label}):`, g ? g.status : "no answer", d?.error?.status || "", why, String(d?.error?.message || "").slice(0, 200));
-    return null;
-  };
-  const origin = { latitude: lat, longitude: lng };
-  const r = await ask("Routes", "https://routes.googleapis.com/directions/v2:computeRoutes", "routes.duration,routes.distanceMeters",
-    { origin: { location: { latLng: origin } }, destination: { address }, travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE", regionCode: "us" });
-  let leg = r?.routes?.[0];
-  if (!leg) {
-    const p = await ask("Places", "https://places.googleapis.com/v1/places:searchText", "places.formattedAddress,routingSummaries",
-      { textQuery: address, regionCode: "us", pageSize: 1, locationBias: { circle: { center: { latitude: 43.0389, longitude: -88.0565 }, radius: 50000 } },
-        routingParameters: { origin, travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE" } });
-    if (!r && !p) return { error: "Couldn't get the drive time from Google.", status: 502 };
-    // Only trust it when Google matched the same house number, so a customer never gets the time to a different place
-    const num = (address.match(/^\s*(\d+)\b/) || [])[1], hit = String(p?.places?.[0]?.formattedAddress || "");
-    if (num && new RegExp(`\\b${num}\\b`).test(hit)) leg = p.routingSummaries?.[0]?.legs?.[0];
-  }
-  const secs = parseInt(leg?.duration, 10);
-  return secs >= 0 ? { secs, meters: leg.distanceMeters || 0 } : { error: "Google couldn't find a route to that address.", status: 404 };
-}
+const connectPage = (name, r) => new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${name}</title>` +
+  `<body style="font:16px system-ui,sans-serif;padding:32px 20px;text-align:center;color:#0f1f3d"><h2>${r.ok ? `✓ ${name} connected` : "Not connected"}</h2>` +
+  `<p>${r.msg.replace(/[<>&]/g, "")}</p><p><a href="/crew" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">Back to the crew app</a></p></body>`,
+  { status: r.ok ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 
 // ---------- calendar
 async function listEvents(tok, fromDate, days) {
@@ -202,8 +184,19 @@ export default async (req) => {
       `<p>${r.msg.replace(/[<>&]/g, "")}</p><p><a href="/crew" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">Back to the crew app</a></p></body>`;
     return new Response(page, { status: r.ok ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
+  if (route === "bouncie/callback" && req.method === "GET") // same one-time state check as QuickBooks
+    return connectPage("Bouncie", TRACK.configured() ? await TRACK.finishConnect(url.searchParams) : { ok: false, msg: "Bouncie keys aren't set up in Netlify yet." });
   if (!loggedIn(req, key)) return json({ error: "login" }, 401);
   if (route === "me") return json({ ok: true });
+
+  // ---------- Bouncie truck GPS (live map link in the On way text)
+  if (route.startsWith("bouncie/")) {
+    if (route === "bouncie/status" && req.method === "GET") return json(await TRACK.status());
+    if (!TRACK.configured()) return json({ error: "Bouncie keys aren't set up in Netlify yet (BOUNCIE_CLIENT_ID, BOUNCIE_CLIENT_SECRET)." }, 503);
+    if (route === "bouncie/connect" && req.method === "GET") return new Response(null, { status: 302, headers: { location: await TRACK.connectUrl(), "cache-control": "no-store" } });
+    if (route === "bouncie/disconnect" && req.method === "POST") { await TRACK.disconnect(); return json({ ok: true }); }
+    return json({ error: "Not found" }, 404);
+  }
 
   // ---------- QuickBooks (no Google Calendar needed)
   if (route.startsWith("qbo/")) {
@@ -343,10 +336,16 @@ export default async (req) => {
       const mins = parseInt(eta, 10);
       if (!/^now$/i.test(eta) && !(mins >= 1 && mins <= 180)) return json({ error: "Pick a time, 1 to 180 minutes." }, 400);
       const arrive = /^now$/i.test(eta) ? "in a few minutes" : `in approximately ${mins} minute${mins === 1 ? "" : "s"}`;
-      const sentAs = await queueText(phone.e164, compose("omw", { first, sender: by, eta: arrive }, await loadSettings()), `On my way: ${first || "customer"}`, "omw", fullNameOf(ev));
+      // Live map link. Any problem (Bouncie not connected, address not found, truck not with this phone) = the normal text without a link
+      const settings = await loadSettings();
+      const track = settings.paused || settings.off?.omw ? {} : await TRACK.startTrack({ eventId: ev.id, address: ev.location, minutes: mins || 5, phone: b.at }).catch((e) => { console.error("Live map link:", e.message); return {}; });
+      const vars = { first, sender: by, eta: arrive, track: track.url ? `Track us live: ${track.url}` : "" };
+      const said = compose("omw", vars, settings);
+      const body = track.url && !said.includes(track.url) ? `${said} ${vars.track}` : said; // wording edited in Office without {track}
+      const sentAs = await queueText(phone.e164, body, `On my way: ${first || "customer"}`, "omw", fullNameOf(ev));
       if (sentAs === "held") return json({ error: "Not sent: automatic texts are paused or this text is turned off (Office → Texts)." }, 409);
       await getStore({ name: "crew-omw", consistency: "strong" }).setJSON(ev.id, { at: new Date().toISOString(), eta });
-      return json({ ok: true });
+      return json({ ok: true, tracking: !!track.url });
     }
 
     if (route === "leads" && req.method === "GET") {

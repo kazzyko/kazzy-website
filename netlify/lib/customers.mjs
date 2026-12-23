@@ -57,7 +57,7 @@ export function buildCustomers(jobs, today, countyOfZip, countyOfText) {
 }
 
 // ---------- address → map pin (cached)
-async function lookup(address, key) {
+export async function lookup(address, key) {
   // 1) Geocoding API; 2) if that API isn't turned on for this key, Places Text Search (same key as address suggestions)
   try {
     const r = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?region=us&address=${encodeURIComponent(address)}&key=${key}`);

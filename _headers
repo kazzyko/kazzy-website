@@ -22,3 +22,14 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
+
+# Customer live map (link in the On way text): private, never indexed or cached. strict-origin keeps the private
+# part of the link from being passed to the map provider.
+/t/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  Referrer-Policy: strict-origin
+/track*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  Referrer-Policy: strict-origin
