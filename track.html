@@ -14,53 +14,62 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&amp;display=swap">
 <style>
-:root{--ink:#0f2557;--blue:#1d4ed8;--soft:#5b6880;--line:#e6eaf1}
+:root{--ink:#0f2557;--blue:#1d4ed8;--gold:#f5c933;--soft:#b4c3e6;--line:rgba(255,255,255,.15)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#fff;color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-header{position:relative;z-index:3;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:calc(9px + env(safe-area-inset-top)) 16px 9px;background:#fff;border-bottom:1px solid var(--line);font-weight:700;font-size:16.5px}
-header img{width:34px;height:34px}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#0f2557;color:#fff;font:500 16px/1.45 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#brand{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));left:14px;display:flex;align-items:center;gap:9px;padding:6px 16px 6px 8px;border-radius:14px;background:rgba(255,255,255,.94);color:var(--ink);font-weight:700;font-size:16px;box-shadow:0 2px 14px rgba(15,37,87,.16)}
+#brand img{width:34px;height:34px}
 #stage{position:relative;flex:1;min-height:140px;background:#eef1f5}
 #map{position:absolute;inset:0;z-index:0;background:#eef1f5}
 #map .leaflet-tile-pane{filter:grayscale(.45) contrast(.92) brightness(1.06)}
-.leaflet-container .leaflet-control-attribution{font-size:10px;color:#7c879b;background:rgba(255,255,255,.75)}
-#re{position:absolute;z-index:3;right:14px;bottom:26px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 1px 6px rgba(15,37,87,.22);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.leaflet-container .leaflet-control-attribution{margin-bottom:26px!important;font-size:10px;color:#7c879b;background:rgba(255,255,255,.75)}
+#re{position:absolute;z-index:3;right:14px;bottom:44px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 1px 6px rgba(15,37,87,.22);display:flex;align-items:center;justify-content:center;cursor:pointer}
 #re svg{width:20px;height:20px}
-#card{flex:none;background:#fff;padding:22px 22px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#photo{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;object-position:50% 42%;opacity:0;pointer-events:none;transition:opacity .9s ease}
+.here #photo{opacity:1}
+.here #face{display:none}
+#card{position:relative;z-index:4;flex:none;margin-top:-24px;padding:24px 22px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:radial-gradient(120% 90% at 100% 0,#1c4bc0 0,rgba(28,75,192,0) 62%),linear-gradient(#14306f,#0c1f4b);box-shadow:0 -6px 28px rgba(15,37,87,.26);animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{transform:translateY(36px);opacity:0}}
 #k{margin:0 0 2px;color:var(--soft);font-size:16px}
-h1{margin:0;font-size:38px;font-weight:700;line-height:1.12;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
-h1.words{font-size:28px;letter-spacing:-.3px}
+h1{margin:0;font-size:44px;font-weight:700;line-height:1.12;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+h1.words{font-size:30px;letter-spacing:-.3px}
 #s{margin:4px 0 0;color:var(--soft);font-size:16.5px}
-#steps{display:grid;grid-template-columns:3fr 1.5fr 1.5fr;gap:6px;list-style:none;margin:20px 0 0;padding:0;font-size:14px;color:#66728a}
-#steps i{display:block;height:4px;margin-bottom:8px;border-radius:4px;background:var(--line);overflow:hidden}
-#steps b{display:block;height:100%;width:0;border-radius:4px;background:var(--blue);transition:width 1.2s ease}
-#steps .on{color:var(--ink);font-weight:700}
+#steps{display:grid;grid-template-columns:3fr 1.5fr 1.5fr;gap:6px;list-style:none;margin:20px 0 0;padding:0;font-size:14px;color:#9fb1da}
+#steps i{display:block;height:4px;margin-bottom:9px;border-radius:4px;background:rgba(255,255,255,.17)}
+#steps b{position:relative;display:block;height:100%;width:0;border-radius:4px;background:var(--gold);transition:width 1.2s ease}
+#steps .on b::after{content:"";position:absolute;right:-5px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px rgba(245,201,51,.22)}
+.here #steps b::after{display:none}
+#steps .on{color:#fff;font-weight:700}
 #crew{display:flex;align-items:center;gap:13px;margin:20px 0 0;padding:18px 0 0;border-top:1px solid var(--line)}
 #face{flex:none;width:76px;height:54px;border-radius:10px;overflow:hidden}
 #face img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 34%;transform:scale(1.32);transform-origin:50% 40%}
 #who{flex:1;min-width:0;line-height:1.3}
 #who strong{display:block;font-weight:700;font-size:16.5px}
 #who span{color:var(--soft);font-size:14.5px}
-#crew a{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid #cfd7e4;color:var(--blue);display:flex;align-items:center;justify-content:center}
-#crew a:active{background:#f1f5fd}
+#crew a{flex:none;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center}
+#crew a:active{background:rgba(255,255,255,.24)}
 #crew a svg{width:21px;height:21px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
-body.plain #stage{display:none}
-body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-content:center}
 .mk{transition:transform 1.8s linear}
 .leaflet-zoom-anim .mk{transition:none}
-.mk svg,.home svg{display:block;width:100%;height:100%}
-.mk svg{transition:transform .9s ease}
-.mk svg,.home svg{filter:drop-shadow(0 1px 3px rgba(15,37,87,.4))}
-@media (max-height:620px){#card{padding-top:14px}h1{font-size:31px}#steps{margin-top:13px}#crew{margin-top:13px;padding-top:13px}}
+.mk .live{position:absolute;inset:-14px;border-radius:50%;background:rgba(29,78,216,.28);animation:live 2.4s ease-out infinite}
+@keyframes live{from{transform:scale(.55);opacity:1}to{transform:scale(1.25);opacity:0}}
+.mk.old .live{display:none}
+.mk .aim{position:absolute;inset:-9px;transition:transform .9s ease}
+.mk .aim svg{display:block;width:100%;height:100%}
+.mk .face{position:absolute;inset:0;border-radius:50%;background:#0f2557 url(/logo.png) 50% 50%/76% no-repeat;border:3px solid #fff;box-shadow:0 3px 12px rgba(15,37,87,.42)}
+.home svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(15,37,87,.4))}
+@media (max-height:620px){#card{padding-top:14px}h1{font-size:35px}#who strong{font-size:15px;white-space:nowrap}#crew{gap:9px}#face{width:62px;height:46px}#steps{margin-top:13px}#crew{margin-top:13px;padding-top:13px}}
 @media (min-width:760px){#card>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</header>
 <div id="stage">
+  <div id="brand"><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</div>
+  <img id="photo" src="/ben-jordan-kazzy-ko-hauling-owners.webp" alt="">
   <div id="map" role="img" aria-label="Map showing your address and your crew's location"></div>
   <button id="re" hidden aria-label="Center the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button>
 </div>
@@ -76,8 +85,8 @@ body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-cont
   var id = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)/) || [])[1] || '', $ = function (x) { return document.getElementById(x); };
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, place = null, spot = null, loading = false, turn = null;
-  var ARROW = '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#1d4ed8" stroke="#fff" stroke-width="3.500"/><path d="M22 11.500 30 31l-8-4.300L14 31z" fill="#fff"/></svg>';
-  var HOME = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.500" fill="#fff" stroke="#0f2557" stroke-width="2.500"/><path d="M18 9.500 9.500 17h2.300v8.500h4.400v-5h3.600v5h4.400V17h2.300z" fill="#0f2557"/></svg>';
+  var RIG = '<div class="live"></div><div class="aim"><svg viewBox="0 0 74 74"><path d="M37 0 46 12H28z" fill="#1d4ed8" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg></div><div class="face"></div>';
+  var HOME = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.500" fill="#0f2557" stroke="#fff" stroke-width="2.500"/><path d="M18 9.500 9.500 17h2.300v8.500h4.400v-5h3.600v5h4.400V17h2.300z" fill="#f5c933"/></svg>';
 
   function set(el, v) { if (el.textContent !== v) el.textContent = v; }
   // small line above, headline (a time, or words), line below
@@ -98,7 +107,7 @@ body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-cont
   }
   function fit(slow) {
     if (!map) return;
-    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { padding: [52, 52], maxZoom: 16, animate: !!slow && !calm });
+    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { paddingTopLeft: [52, 98], paddingBottomRight: [52, 66], maxZoom: 16, animate: !!slow && !calm });
     else map.setView([place.lat, place.lng], 15, { animate: !!slow && !calm });
   }
   function draw() {
@@ -107,19 +116,20 @@ body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-cont
       map = L.map('map', { zoomControl: false });
       map.attributionControl.setPrefix(false);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-      home = L.marker([place.lat, place.lng], { icon: L.divIcon({ className: 'home', html: HOME, iconSize: [36, 36] }), keyboard: false }).addTo(map);
+      home = L.marker([place.lat, place.lng], { icon: L.divIcon({ className: 'home', html: HOME, iconSize: [40, 40] }), keyboard: false }).addTo(map);
       var hold = function () { touched = true; $('re').hidden = false; };
       map.on('dragstart', hold);
       $('map').addEventListener('touchstart', function (e) { if (e.touches.length > 1) hold(); }, { passive: true });
       fit(false);
     }
     if (!spot) { if (truck) { truck.remove(); truck = null; turn = null; touched = false; $('re').hidden = true; fit(true); } return; }
-    if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: ARROW, iconSize: [44, 44] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
+    if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: RIG, iconSize: [56, 56] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
     else truck.setLatLng([spot.lat, spot.lng]);
     if (!touched) fit(true);
     var h = Number(spot.heading) || 0;
     turn = turn === null ? h : turn + ((h - turn) % 360 + 540) % 360 - 180; // turn the short way round
-    truck.getElement().querySelector('svg').style.transform = 'rotate(' + turn + 'deg)';
+    truck.getElement().querySelector('.aim').style.transform = 'rotate(' + turn + 'deg)';
+    truck.getElement().classList.toggle('old', spot.age > 90);
   }
   $('re').onclick = function () { touched = false; $('re').hidden = true; fit(true); };
   function ago(sec) { return sec < 120 ? '1 minute ago' : Math.floor(sec / 60) + ' minutes ago'; }
@@ -130,7 +140,7 @@ body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-cont
       var age = d.age + (Date.now() - lastAt) / 1000, near = d.minutes <= 5, f = Number(d.done) || 0;
       say('Arriving around', clock, age > 90 ? 'Location last updated ' + ago(age) : mins);
       progress(near ? 1 : 0, near ? .5 : Math.max(.12, Math.min(.95, f)));
-    } else if (d.state === 'leaving') { say('Arriving around', clock, mins + '. Live location starts shortly.'); progress(0, .06); }
+    } else if (d.state === 'leaving') { say('Arriving around', clock, 'Live location starts shortly'); progress(0, .06); }
     else if (d.state === 'waiting') { say('', 'Your crew is on the way', 'Live location isn’t available right now.', true); progress(-1); }
     else if (d.state === 'arrived') { say('', 'Your crew has arrived', 'Thank you for choosing Kazzy & Ko Hauling.', true); progress(2, 1); }
     else { say('', 'This link has ended', 'Live location is only shared while we’re on the way to you.', true); progress(-1); }
@@ -141,8 +151,8 @@ body.plain #card{flex:1;border:0;display:flex;flex-direction:column;justify-cont
       last = d; lastAt = Date.now(); over = d.state === 'arrived' || d.state === 'ended';
       if (d.home) place = d.home;
       spot = d.state === 'live' ? d : null;
-      document.body.className = d.state === 'ended' || !place ? 'plain' : ''; // no map to show
-      if (place && d.state !== 'ended') { leaflet(draw); if (map) map.invalidateSize(); draw(); }
+      document.body.className = d.state === 'arrived' || !place ? 'here' : ''; // photo instead of the map once we arrive, or when there is no map to show
+      if (d.state === 'ended') { document.body.className = 'here'; place = null; } else if (place) { leaflet(draw); draw(); }
       show(); next(10000);
     }).catch(function () { if (!last) say('', 'Your crew is on the way', 'Connecting to live location…', true); else show(); next(15000); });
   }
