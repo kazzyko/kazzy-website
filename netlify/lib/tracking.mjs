@@ -5,7 +5,7 @@
 //     another On way text goes out, whichever comes first. Once ended it can't come back.
 //   - nobody has to be watching for that: when a link is opened after a gap, the truck's route since the text went out
 //     is checked first. If it already reached the job, or that can't be checked, no location is shown.
-//   - the truck isn't shown until it is about 1/3 mile from where it started, so the last stop stays private too.
+//   - the live location shows as soon as the text goes out, wherever the truck is then (owner, Dec 23, 2026).
 //   - Bouncie is only asked while someone has a working link open, and only the latest spot is kept.
 //
 // Netlify environment variables (Functions scope, marked secret): BOUNCIE_CLIENT_ID, BOUNCIE_CLIENT_SECRET from
@@ -19,7 +19,7 @@ import { driveTime } from "./drive.mjs";
 
 export const REDIRECT = "https://kazzykohauling.com/api/crew/bouncie/callback";
 const AUTH = "https://auth.bouncie.com", API = "https://api.bouncie.dev/v1";
-const HOURS2 = 2 * 3600e3, ARRIVE_M = 150, LEAVE_M = 500, GAP = 45e3, FRESH = 9e3, ETA_EVERY = 4 * 60e3, ETA_MAX = 10;
+const HOURS2 = 2 * 3600e3, ARRIVE_M = 150, GAP = 45e3, FRESH = 9e3, ETA_EVERY = 4 * 60e3, ETA_MAX = 10;
 const conns = () => getStore({ name: "crew-bouncie", consistency: "strong" });
 const tracks = () => getStore({ name: "crew-track", consistency: "strong" });
 export const configured = () => !!(process.env.BOUNCIE_CLIENT_ID && process.env.BOUNCIE_CLIENT_SECRET);
@@ -144,7 +144,7 @@ export async function startTrack({ eventId, address, minutes, phone }) {
   const now = Date.now(), id = crypto.randomBytes(9).toString("base64url");
   for (const b of (await s.list()).blobs) if (ID.test(b.key)) { const r = await s.get(b.key, { type: "json" }); if (!r || r.sentAt + HOURS2 < now) await s.delete(b.key); }
   await s.setJSON(id, { eventId, address: full, imei: v.imei, dest: { lat: dest.lat, lng: dest.lng }, start: { lat: v.lat, lng: v.lng }, sentAt: now, checked: now, quoted: minutes,
-    arriveAt: now + minutes * 60000, etaAt: now, etas: 0, left: false, pos: null });
+    arriveAt: now + minutes * 60000, etaAt: now, etas: 0, pos: null });
   await s.setJSON("active", { id });
   return { id, url: `https://kazzykohauling.com/t/${id}` };
 }
@@ -170,7 +170,6 @@ export async function viewTrack(id) {
       if (r === null && now > rec.sentAt + (rec.quoted + 10) * 60000) return wait;
     }
     rec.checked = now; rec.pos = { lat: v.lat, lng: v.lng, heading: v.heading, at: v.at };
-    rec.left = rec.left || meters(v, rec.start) > LEAVE_M;
     rec.far = Math.max(rec.far || 0, meters(rec.start, rec.dest));
     rec.done = Math.max(rec.done || 0, Math.min(1, 1 - meters(v, rec.dest) / rec.far)); // share of the way there, for the progress bar; never goes backwards
     if (now - rec.etaAt > ETA_EVERY && rec.etas < ETA_MAX) {
@@ -184,7 +183,6 @@ export async function viewTrack(id) {
   }
   const minutes = shown(rec.arriveAt, now);
   const clock = Math.max(Math.ceil(rec.arriveAt / 300000), Math.ceil((now + 60000) / 300000)) * 300000; // "Arriving around 9:25"
-  if (!rec.left) return { state: "leaving", minutes, clock, home: rec.dest }; // the customer's own address only, never the truck
   return { state: "live", minutes, clock, done: Math.round(rec.done * 100) / 100, lat: rec.pos.lat, lng: rec.pos.lng, heading: rec.pos.heading, age: Math.max(0, Math.round((now - rec.pos.at) / 1000)), home: rec.dest };
 }
 const shown = (at, now) => Math.max(5, Math.ceil((at - now) / 300000) * 5); // next 5-minute mark, like the text
