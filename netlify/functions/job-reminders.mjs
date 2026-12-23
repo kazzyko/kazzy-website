@@ -58,7 +58,9 @@ const dayLabel = (date) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", w
   .format(new Date(`${date}T12:00:00Z`));
 
 // ---------- reading the event
-export function phoneOf(ev) {
+// own = true (crew app buttons only): one of our own numbers counts when it is on the "Phone:" line, so we can book a
+// job for ourselves and test the On way text. Automatic texts still skip our own numbers.
+export function phoneOf(ev, own = false) {
   const text = `${ev.description || ""}\n${ev.summary || ""}`;
   const labeled = text.match(/Phone:\s*([^\n]+)/i);
   const candidates = [labeled && labeled[1], ...(text.match(/(?:\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g) || [])].filter(Boolean);
@@ -67,6 +69,8 @@ export function phoneOf(ev) {
     if (d.length === 11 && d[0] === "1") d = d.slice(1);
     if (d.length === 10 && !SKIP_PHONES.has(d)) return { digits: d, e164: "+1" + d };
   }
+  const mine = own && labeled ? labeled[1].replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "") : "";
+  if (mine.length === 10) return { digits: mine, e164: "+1" + mine };
   return null;
 }
 // Words that mean the start of a title is a job description, not a customer's name

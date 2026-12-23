@@ -134,7 +134,7 @@ function jobOf(ev) {
   const email = clean((desc.match(/^Email:\s*(\S+@\S+)/im) || [])[1], 120);
   const what = clean(items || service || (lastName ? "" : parts.slice(1).find((x) => !/\d{3}.*\d{4}/.test(x))) || "", 80);
   const start = new Date(ev.start.dateTime), end = new Date(ev.end.dateTime);
-  const phone = phoneOf(ev);
+  const phone = phoneOf(ev, true);
   return { id: ev.id, date: ymdChicago(start), start: minuteChicago(start), end: minuteChicago(end), title: ev.summary || "",
     name: clean(fullNameOf(ev) + (lastName ? " " + lastName : ""), 60), first: firstNameOf(ev), phone: phone ? phone.digits : "", address: clean(ev.location || "", 160),
     what, price, service: QB.itemForService(service || parts[0] || ""), email, noTexts: SKIP_TITLE.test(ev.summary || "") };
@@ -330,7 +330,7 @@ export default async (req) => {
       const id = clean(b.id, 200), eta = clean(b.eta, 20), by = clean(b.by, 20) || "Ben";
       const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(process.env.GOOGLE_CALENDAR_ID)}/events/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${await token(acct)}` } });
       if (!r.ok) return json({ error: "Couldn't find that job." }, 404);
-      const ev = await r.json(), phone = phoneOf(ev);
+      const ev = await r.json(), phone = phoneOf(ev, true);
       if (!phone) return json({ error: "That job has no customer phone number." }, 400);
       const first = firstNameOf(ev);
       const mins = parseInt(eta, 10);
