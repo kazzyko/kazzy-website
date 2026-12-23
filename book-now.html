@@ -448,7 +448,7 @@
 <button type="button" class="bk-card" data-tier="tq"><b>3/4 trailer</b><span>8–10 pieces plus bags and boxes</span><em><small>est.</small>$550</em></button>
 <button type="button" class="bk-card" data-tier="f"><b>Full trailer</b><span>12–15 pieces plus bags and boxes</span><em><small>est.</small>$700</em></button>
 </div>
-<p class="bk-fine">You pay for the space your items fill in our 14-cubic-yard trailer. Final price is set on site, before we load.</p>
+<p class="bk-fine">You pay for the space your items fill in our 14-cubic-yard trailer. Final price is set on site, after we load, so it can come in lower or higher than the estimate.</p>
 <p class="bk-fine">More than a full trailer, a cleanout or demolition? <a href="schedule-a-pickup.html">Get a free estimate</a>.</p>
 </div>
 
@@ -693,7 +693,7 @@
     set('estimated_price', (t.vol ? '~$' : '$') + t.price + ' · ' + t.name + (t.vol ? ' (volume pricing, final price on site)' : ''));
     set('item_location', t.curb ? 'Curbside or driveway' : '');
     $('.bk-pricenote').textContent = t.vol
-      ? 'Volume pricing: $' + t.price + ' is an estimate for a ' + t.name.toLowerCase() + '. Your final price is set on site by how much of the trailer your items fill, and we confirm it before we load.'
+      ? 'Volume pricing: $' + t.price + ' is an estimate for a ' + t.name.toLowerCase() + '. Your final price is set on site after we load, by how much of the trailer your items actually fill. It can come in lower or higher.'
       : 'Flat price: $' + t.price + ' for ' + (/1 item|1 bulky/.test(t.name) ? '1 standard item' : '2 standard items') + (t.curb ? ' at the curb' : '') + '. If more comes up on the day, we price the extra by volume and confirm before we load.';
     if (move) go(3);
   }
