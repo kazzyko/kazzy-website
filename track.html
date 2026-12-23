@@ -7,54 +7,114 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#102a63">
 <title>Track your Kazzy &amp; Ko Hauling crew</title>
-<meta property="og:title" content="Track your Kazzy &amp; Ko Hauling crew">
-<meta property="og:description" content="See your crew on the map and when they'll arrive.">
+<meta property="og:title" content="Your crew is on the way">
+<meta property="og:description" content="Watch Kazzy &amp; Ko Hauling on the live map.">
 <meta property="og:image" content="https://kazzykohauling.com/logo.png">
 <link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&amp;display=swap">
 <style>
+:root{--navy:#0f2557;--deep:#102a63;--blue:#1d4ed8;--gold:#f5c933;--soft:#4a5a78;--line:#dfe6f3}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;height:100dvh;background:#f4f8ff;color:#0f2557;font:500 17px/1.4 Barlow,system-ui,sans-serif}
-header{background:#102a63;color:#fff;display:flex;align-items:center;gap:11px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:4px solid #f5c933;font-weight:700;font-size:18px}
-header img{width:42px;height:42px}
-#say{padding:16px 18px 14px;background:#fff}
-h1{margin:0;font-size:29px;font-weight:800;line-height:1.15}
-#say p{margin:5px 0 0;color:#44536f}
-#map{flex:1;min-height:180px;background:#e6ecf6;z-index:0}
-#note{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-#note svg{width:104px;height:104px}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#e8edf4;color:var(--navy);font:500 17px/1.4 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:relative;flex:1;min-height:150px;overflow:hidden}
+#map{position:absolute;inset:0;z-index:0;background:#e8edf4}
+#map .leaflet-tile-pane{filter:saturate(.55) contrast(.94) brightness(1.05)}
+.leaflet-container .leaflet-control-attribution{margin-bottom:28px;font-size:10px;background:rgba(255,255,255,.7)}
+#brand{position:absolute;z-index:3;left:14px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:9px;padding:6px 15px 6px 7px;border-radius:99px;background:var(--deep);color:#fff;font-weight:700;font-size:16px;box-shadow:0 4px 16px rgba(15,37,87,.28)}
+#brand img{width:36px;height:36px}
+#re{position:absolute;z-index:3;right:14px;bottom:42px;width:46px;height:46px;border:0;border-radius:50%;background:#fff;color:var(--blue);box-shadow:0 3px 12px rgba(15,37,87,.28);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#re svg{width:22px;height:22px}
+/* shown whenever there is no map: getting on the road, arrived, ended */
+#scene{position:absolute;inset:0;z-index:1;background:linear-gradient(#173a8c,#2f66e0 62%,#5b8bf0)}
+#scene svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+#fx{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
+#card{position:relative;z-index:5;flex:none;margin-top:-26px;background:#fff;border-radius:26px 26px 0 0;padding:20px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(15,37,87,.16)}
+h1{margin:0;font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+#s{margin:5px 0 0;color:var(--soft)}
+#bar{margin:20px 0 0}
+#road{position:relative;height:42px}
+#road i{position:absolute;left:0;right:0;bottom:4px;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+#fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:var(--blue);transition:width 1.6s cubic-bezier(.3,.7,.3,1)}
+.go #fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);background-size:90px 100%;background-repeat:no-repeat;animation:run 1.9s linear infinite}
+@keyframes run{from{background-position:-90px 0}to{background-position:420px 0}}
+#rig{position:absolute;left:0;bottom:9px;width:74px;height:32px;margin-left:-37px;transition:left 1.6s cubic-bezier(.3,.7,.3,1)}
+.go #rig svg{animation:bob .5s ease-in-out infinite alternate}
+#scene.on #dash{animation:dash .7s linear infinite}
+#scene.on #big{animation:bob .4s ease-in-out infinite alternate}
+@keyframes dash{to{stroke-dashoffset:40}}
+@keyframes bob{to{transform:translateY(-1.2px)}}
+#steps{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;list-style:none;margin:9px 0 0;padding:0;font-size:14.5px;font-weight:600;color:#6b7a96}
+#steps .on{color:var(--navy);font-weight:800}
+#steps .was{color:var(--blue)}
+#crew{display:flex;align-items:center;gap:13px;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line)}
+#face{flex:none;width:98px;height:68px;border-radius:16px;overflow:hidden;border:3px solid var(--gold)}
+#face img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 34%;transform:scale(1.32);transform-origin:50% 40%}
+#crew b{display:block;font-size:18px;font-weight:800;line-height:1.2}
+#crew span{color:var(--soft);font-size:15.5px}
+#acts{display:flex;gap:10px;margin:15px 0 0}
+#acts a{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:14px;font-weight:700;font-size:18px;text-decoration:none;color:var(--blue);background:#e9effd}
+#acts a.p{background:var(--blue);color:#fff}
+#acts a:active{transform:scale(.98)}
+#acts svg{width:20px;height:20px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
-footer{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d5dff0}
-footer a{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:11px;font-weight:700;font-size:18px;text-decoration:none;color:#1d4ed8;border:2px solid #1d4ed8}
-footer a.p{background:#1d4ed8;color:#fff}
-a:focus-visible{outline:3px solid #f5c933;outline-offset:2px}
-.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 2px 8px rgba(15,37,87,.4)}
-.pin svg{width:60%;height:60%}
-.truck{background:#1d4ed8;border:3px solid #f5c933}
-.home{background:#fff;border:3px solid #102a63}
-.moving{transition:transform 1.2s linear}
-@media (prefers-reduced-motion:reduce){.moving{transition:none}}
+.mk{transition:transform 1.8s linear}
+.leaflet-zoom-anim .mk{transition:none}
+.mk .halo{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;border-radius:50%;background:rgba(29,78,216,.2);animation:halo 2.2s ease-out infinite}
+@keyframes halo{from{transform:scale(.45);opacity:1}to{transform:scale(1.15);opacity:0}}
+.stale .halo{display:none}
+.mk .turn{position:absolute;inset:0;transition:transform 1s ease;filter:drop-shadow(0 3px 4px rgba(15,37,87,.4))}
+.mk .turn svg{width:100%;height:100%}
+.home svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px rgba(15,37,87,.4))}
+@media (max-height:620px){#face{width:76px;height:52px}#crew{margin-top:12px;padding-top:10px}#bar{margin-top:12px}h1{font-size:27px}}
+@media (min-width:760px){#card{width:460px;margin:-26px auto 0;border-radius:26px 26px 0 0}}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</header>
-<main style="display:contents">
-<div id="say" aria-live="polite"><h1 id="t">Finding your crew…</h1><p id="s">One moment.</p></div>
-<div id="map" hidden role="img" aria-label="Map showing your crew's truck and your address"></div>
-<div id="note"><svg viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5h12v11h-12zM13.5 9.5h4.5l4.500 3.500v3.500h-9z"/><circle cx="6" cy="17.500" r="2" fill="#f5c933"/><circle cx="17.500" cy="17.500" r="2" fill="#f5c933"/></svg></div>
+<div id="stage">
+  <div id="map" hidden role="img" aria-label="Map showing your crew's truck and your address"></div>
+  <div id="scene" aria-hidden="true"><svg viewBox="0 0 390 346" preserveAspectRatio="xMidYMax slice">
+    <g fill="#fff" opacity=".16"><path d="M232 92h74a15 15 0 0 0-3-30 24 24 0 0 0-45-6 19 19 0 0 0-26 36z"/><path d="M70 134h52a11 11 0 0 0-2-22 17 17 0 0 0-32-4 13 13 0 0 0-18 26z"/></g>
+    <path d="M-200 236Q-40 176 100 214T360 196T620 226V340H-200z" fill="#1b46b0"/><path d="M-200 262Q20 222 190 246T620 238V340H-200z" fill="#143a97"/>
+    <rect x="-200" y="262" width="800" height="90" fill="#0f2557"/><path id="dash" d="M-200 294H640" stroke="#f5c933" stroke-width="3" stroke-dasharray="22 18"/>
+    <g id="house" hidden transform="translate(-19 0)"><path d="M262 262v-62l42-34 42 34v62z" fill="#fff"/><path d="M253 206l51-42 51 42" fill="none" stroke="#f5c933" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="293" y="222" width="23" height="40" rx="2" fill="#1d4ed8"/><rect x="271" y="211" width="15" height="15" rx="2" fill="#9db9f5"/><rect x="323" y="211" width="15" height="15" rx="2" fill="#9db9f5"/></g>
+    <g id="big"></g></svg></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="brand"><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</div>
+  <button id="re" hidden aria-label="Center the map on the truck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button>
+</div>
+<main id="card">
+  <div aria-live="polite"><h1 id="t">Finding your crew…</h1><p id="s">One moment.</p></div>
+  <div id="bar" hidden><div id="road"><i><span id="fill"></span></i><div id="rig" aria-hidden="true"></div></div>
+    <ol id="steps"><li>Leaving</li><li>On the road</li><li>Almost there</li><li>Here</li></ol></div>
+  <div id="crew"><div id="face"><img src="/ben-jordan-kazzy-ko-hauling-owners-480.webp" alt="Ben and Jordan, owners of Kazzy &amp; Ko Hauling" width="480" height="480"></div><div><b>Ben &amp; Jordan</b><span>Owners, Kazzy &amp; Ko Hauling</span></div></div>
+  <div id="acts"><a href="tel:+14143886289"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.500h3.500l1.800 4.500-2.300 1.700a12 12 0 0 0 6.300 6.300l1.700-2.300 4.500 1.800V19a2 2 0 0 1-2 2A16.500 16.500 0 0 1 3 5.500a2 2 0 0 1 2-2z"/></svg>Call</a><a class="p" href="sms:+14143886289"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 11.500a8 8 0 0 1-8.500 7.500 9.500 9.500 0 0 1-3.300-.6L4 20l1.300-3.900A7.200 7.200 0 0 1 3.500 11.500 8 8 0 0 1 12 4a8 8 0 0 1 8.500 7.500z"/></svg>Text</a></div>
 </main>
-<footer><a href="tel:+14143886289">Call us</a><a class="p" href="sms:+14143886289">Text us</a></footer>
 <script>
 (function () {
   var id = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)/) || [])[1] || '', $ = function (x) { return document.getElementById(x); };
-  var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, wantMap = null, loading = false;
-  var TRUCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 5.500h12v11h-12zM13.500 9.500h4.500l4.500 3.500v3.500h-9z"/><circle cx="6" cy="17.500" r="2" fill="#1d4ed8"/><circle cx="17.500" cy="17.500" r="2" fill="#1d4ed8"/></svg>';
-  var HOME = '<svg viewBox="0 0 24 24" fill="#102a63"><path d="M12 3 2.500 11h2.700v9h5v-6h3.600v6h5v-9h2.700z"/></svg>';
-  function say(t, s) { if ($('t').textContent !== t) $('t').textContent = t; if ($('s').textContent !== s) $('s').textContent = s; }
-  function showMap(on) { $('map').hidden = !on; $('note').hidden = on; }
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, wantMap = null, loading = false, turn = null, partied = false;
+  // Pickup pulling the junk trailer: from the side (progress bar, scene) and from above (map)
+  var SIDE = '<path d="M3 5h33v15H3z" fill="#0f2557"/><path d="M3 5h33" stroke="#f5c933" stroke-width="3"/><path d="M6 5c1-4 6-4 8-2 2-3 8-3 9 0 3-2 8-1 9 2z" fill="#8fa3c8"/><path d="M36 18h7" stroke="#0f2557" stroke-width="2.500"/><path d="M42 11h11V5q0-1 1-1h7q1 0 1.500.8L66 11l5 1.200q1.500.4 1.500 2V20H42z" fill="#1d4ed8"/><path d="M55.500 6.300h4.800l2.800 4.700h-7.600z" fill="#d9e6ff"/><rect x="70.500" y="13.500" width="2" height="3" fill="#f5c933"/><g fill="#0b1a3d" stroke="#fff" stroke-width="1.600"><circle cx="15" cy="21.500" r="4.200"/><circle cx="25" cy="21.500" r="4.200"/><circle cx="48" cy="21.500" r="4.200"/><circle cx="65" cy="21.500" r="4.200"/></g>';
+  var TOP = '<svg viewBox="0 0 64 64"><g stroke="#fff" stroke-width="1.600" stroke-linejoin="round"><rect x="22.500" y="35" width="19" height="25" rx="2.500" fill="#0f2557"/><path d="M32 35v-5" stroke-width="2.500"/><rect x="24" y="5" width="16" height="26" rx="5" fill="#1d4ed8"/></g><rect x="25" y="37.500" width="14" height="20" rx="1.500" fill="#f5c933"/><path d="M27 40h6v5h-6zM34.500 41h3v7h-3zM27.500 47h5v8h-5zM34 50h3.500v5H34z" fill="#c89a12"/><path d="M26.300 13.500q5.700-3 11.400 0l-1 4q-4.700-1.500-9.400 0z" fill="#d9e6ff"/><path d="M27 22.500h10v6.500H27z" fill="#143a97"/><circle cx="27.500" cy="7.500" r="1.200" fill="#f5c933"/><circle cx="36.500" cy="7.500" r="1.200" fill="#f5c933"/></svg>';
+  var HOME = '<svg viewBox="0 0 48 58"><path d="M24 57C10 41 3 33 3 23a21 21 0 0 1 42 0c0 10-7 18-21 34z" fill="#0f2557" stroke="#fff" stroke-width="2.500"/><path d="M24 11.500 12.500 21.500h3V32h6.300v-6.500h4.400V32h6.300V21.500h3z" fill="#f5c933"/></svg>';
+  $('rig').innerHTML = '<svg viewBox="0 0 75 27" width="74" height="28" style="overflow:visible">' + SIDE + '</svg>';
+  $('big').innerHTML = '<g transform="translate(26 212) scale(2.080)">' + SIDE + '</g>';
+
+  function set(el, v) { if (el.textContent !== v) el.textContent = v; }
+  function say(t, s) { set($('t'), t); set($('s'), s); }
+  function progress(step, f, moving) { // step 0-3, f = share of the bar
+    $('bar').hidden = step < 0; if (step < 0) return;
+    var x = 'calc(37px + (100% - 74px) * ' + f + ')'; $('fill').style.width = f < 1 ? x : '100%'; $('rig').style.left = x;
+    $('bar').className = moving ? 'go' : '';
+    [].forEach.call($('steps').children, function (li, i) { li.className = i === step ? 'on' : i < step ? 'was' : ''; if (i === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+  }
+  function showMap(on) { $('map').hidden = !on; $('scene').hidden = on; $('re').hidden = !on || !touched; }
   function dropMap() { if (map) { map.remove(); map = truck = home = null; } wantMap = null; showMap(false); }
-  function pin(cls, svg, n) { return L.divIcon({ className: cls === 'truck' ? 'moving' : '', html: '<div class="pin ' + cls + '" style="width:' + n + 'px;height:' + n + 'px">' + svg + '</div>', iconSize: [n, n] }); }
   function leaflet(cb) {
     if (window.L) return cb();
     if (loading) return; loading = true;
@@ -62,31 +122,51 @@ a:focus-visible{outline:3px solid #f5c933;outline-offset:2px}
     var j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
     j.onload = cb; j.onerror = function () { loading = false; }; document.head.appendChild(j);
   }
+  function fit(slow) { if (map && wantMap) map.fitBounds([[wantMap.lat, wantMap.lng], [wantMap.home.lat, wantMap.home.lng]], { paddingTopLeft: [56, 92], paddingBottomRight: [56, 74], maxZoom: 16, animate: !!slow && !calm }); }
   function draw() {
     var d = wantMap; if (!d || !window.L) return;
     showMap(true);
-    var at = [d.lat, d.lng], h = [d.home.lat, d.home.lng];
+    var at = [d.lat, d.lng];
     if (!map) {
       map = L.map('map', { zoomControl: false });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
-      home = L.marker(h, { icon: pin('home', HOME, 40), keyboard: false }).addTo(map);
-      truck = L.marker(at, { icon: pin('truck', TRUCK, 54), keyboard: false, zIndexOffset: 500 }).addTo(map);
-      map.on('dragstart', function () { touched = true; });
-      $('map').addEventListener('touchstart', function (e) { if (e.touches.length > 1) touched = true; }, { passive: true });
-    } else truck.setLatLng(at);
-    if (!touched) map.fitBounds([at, h], { padding: [58, 58], maxZoom: 16 });
+      home = L.marker([d.home.lat, d.home.lng], { icon: L.divIcon({ className: 'home', html: HOME, iconSize: [44, 53], iconAnchor: [22, 52] }), keyboard: false }).addTo(map);
+      truck = L.marker(at, { icon: L.divIcon({ className: 'mk', html: '<div class="halo"></div><div class="turn">' + TOP + '</div>', iconSize: [80, 80] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
+      var hold = function () { touched = true; $('re').hidden = false; };
+      map.on('dragstart', hold);
+      $('map').addEventListener('touchstart', function (e) { if (e.touches.length > 1) hold(); }, { passive: true });
+      fit(false);
+    } else { truck.setLatLng(at); if (!touched) fit(true); }
+    var el = truck.getElement(), h = Number(d.heading) || 0;
+    turn = turn === null ? h : turn + ((h - turn) % 360 + 540) % 360 - 180; // turn the short way round
+    el.querySelector('.turn').style.transform = 'rotate(' + turn + 'deg)';
+    el.classList.toggle('stale', d.age > 90);
   }
-  function ago(sec) { return sec < 60 ? 'less than a minute ago' : sec < 120 ? '1 minute ago' : Math.floor(sec / 60) + ' minutes ago'; }
+  $('re').onclick = function () { touched = false; $('re').hidden = true; fit(true); };
+  function party() {
+    if (partied || calm) return; partied = true;
+    var c = $('fx'), x = c.getContext('2d'), k = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, t0 = performance.now(), bits = [];
+    c.width = W * k; c.height = H * k; x.scale(k, k);
+    for (var i = 0; i < 90; i++) bits.push({ x: W / 2 + (Math.random() - .5) * 60, y: H * .72, a: (Math.random() - .5) * 7.5, b: -5 - Math.random() * 8, r: Math.random() * 6, v: (Math.random() - .5) * .3, w: 5 + Math.random() * 5, c: ['#f5c933', '#ffffff', '#9db9f5'][i % 3] });
+    (function f(now) {
+      var age = now - t0; x.clearRect(0, 0, W, H); x.globalAlpha = Math.max(0, Math.min(1, (3200 - age) / 800));
+      bits.forEach(function (p) { p.x += p.a; p.y += p.b; p.b += .2; p.a *= .985; p.r += p.v; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); x.restore(); });
+      if (age < 3200) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+    })(t0);
+  }
+  function ago(sec) { return sec < 120 ? '1 minute ago' : Math.floor(sec / 60) + ' minutes ago'; }
   function show() {
     var d = last; if (!d) return;
-    var mins = 'Approximately ' + d.minutes + ' min away';
+    var mins = 'Approximately ' + d.minutes + ' min', by = d.clock ? 'Arriving around ' + new Date(d.clock).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) : 'Your crew is on the way';
+    $('house').toggleAttribute('hidden', d.state !== 'arrived'); $('scene').className = d.state === 'leaving' ? 'on' : '';
     if (d.state === 'live') {
-      var age = d.age + (Date.now() - lastAt) / 1000;
-      say(mins, age > 90 ? 'Last seen ' + ago(age) + '. We’ll update the map when the signal is back.' : 'Your crew is on the way.');
-    } else if (d.state === 'leaving') say(mins, 'Your crew is just getting on the road. The map will show up here shortly.');
-    else if (d.state === 'waiting') say('Your crew is on the way', 'We can’t show the map right now. Call or text us if you need anything.');
-    else if (d.state === 'arrived') say('We’re here!', 'Your crew has arrived. Thanks for choosing Kazzy & Ko Hauling.');
-    else say('This link has ended', 'Live maps only work while we’re on the way to you. Call or text us with any questions.');
+      var age = d.age + (Date.now() - lastAt) / 1000, near = d.minutes <= 5, f = Number(d.done) || 0;
+      say(near ? 'Almost there!' : mins, age > 90 ? 'Last seen ' + ago(age) + '. The map will catch up when the signal is back.' : by);
+      progress(near ? 2 : 1, near ? Math.max(.68, Math.min(.92, f)) : Math.max(.2, Math.min(.64, .2 + f * .5)), age <= 90);
+    } else if (d.state === 'leaving') { say(mins, by + '. The live map starts once we’re on the road.'); progress(0, .04, true); }
+    else if (d.state === 'waiting') { say('Your crew is on the way', 'We can’t show the map right now. Call or text us if you need anything.'); progress(-1); }
+    else if (d.state === 'arrived') { say('We’re here!', 'Your crew just pulled up. Let’s get that junk out of your way.'); progress(3, 1, false); party(); }
+    else { say('This link has ended', 'The live map only works while we’re on the way to you.'); progress(-1); }
   }
   function next(ms) { clearTimeout(timer); if (!over && !document.hidden) timer = setTimeout(ask, ms); }
   function ask() {

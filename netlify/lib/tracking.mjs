@@ -171,6 +171,8 @@ export async function viewTrack(id) {
     }
     rec.checked = now; rec.pos = { lat: v.lat, lng: v.lng, heading: v.heading, at: v.at };
     rec.left = rec.left || meters(v, rec.start) > LEAVE_M;
+    rec.far = Math.max(rec.far || 0, meters(rec.start, rec.dest));
+    rec.done = Math.max(rec.done || 0, Math.min(1, 1 - meters(v, rec.dest) / rec.far)); // share of the way there, for the progress bar; never goes backwards
     if (now - rec.etaAt > ETA_EVERY && rec.etas < ETA_MAX) {
       const t = await driveTime(v.lat, v.lng, rec.address, process.env.GOOGLE_PLACES_API_KEY).catch(() => null);
       rec.etaAt = now; rec.etas++;
@@ -181,7 +183,8 @@ export async function viewTrack(id) {
     await s.setJSON(id, rec);
   }
   const minutes = shown(rec.arriveAt, now);
-  if (!rec.left) return { state: "leaving", minutes };
-  return { state: "live", minutes, lat: rec.pos.lat, lng: rec.pos.lng, heading: rec.pos.heading, age: Math.max(0, Math.round((now - rec.pos.at) / 1000)), home: rec.dest };
+  const clock = Math.max(Math.ceil(rec.arriveAt / 300000), Math.ceil((now + 60000) / 300000)) * 300000; // "Arriving around 9:25"
+  if (!rec.left) return { state: "leaving", minutes, clock };
+  return { state: "live", minutes, clock, done: Math.round(rec.done * 100) / 100, lat: rec.pos.lat, lng: rec.pos.lng, heading: rec.pos.heading, age: Math.max(0, Math.round((now - rec.pos.at) / 1000)), home: rec.dest };
 }
 const shown = (at, now) => Math.max(5, Math.ceil((at - now) / 300000) * 5); // next 5-minute mark, like the text
