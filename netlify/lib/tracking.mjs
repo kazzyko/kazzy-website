@@ -184,7 +184,7 @@ export async function viewTrack(id) {
   }
   const minutes = shown(rec.arriveAt, now);
   const clock = Math.max(Math.ceil(rec.arriveAt / 300000), Math.ceil((now + 60000) / 300000)) * 300000; // "Arriving around 9:25"
-  if (!rec.left) return { state: "leaving", minutes, clock };
+  if (!rec.left) return { state: "leaving", minutes, clock, home: rec.dest }; // the customer's own address only, never the truck
   return { state: "live", minutes, clock, done: Math.round(rec.done * 100) / 100, lat: rec.pos.lat, lng: rec.pos.lng, heading: rec.pos.heading, age: Math.max(0, Math.round((now - rec.pos.at) / 1000)), home: rec.dest };
 }
 const shown = (at, now) => Math.max(5, Math.ceil((at - now) / 300000) * 5); // next 5-minute mark, like the text
