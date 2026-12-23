@@ -9,7 +9,7 @@
 <title>Track your Kazzy &amp; Ko Hauling crew</title>
 <meta property="og:title" content="Your crew is on the way">
 <meta property="og:description" content="Watch Kazzy &amp; Ko Hauling on the live map.">
-<meta property="og:image" content="https://kazzykohauling.com/logo.png">
+<meta property="og:image" content="https://kazzykohauling.com/kazzy-ko-hauling-badge-share.jpg">
 <link rel="icon" href="/favicon-32.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&amp;display=swap">
@@ -18,8 +18,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#0f2557;color:#fff;font:500 16px/1.45 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-#brand{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));left:14px;display:flex;align-items:center;gap:9px;padding:6px 16px 6px 8px;border-radius:14px;background:rgba(255,255,255,.94);color:var(--ink);font-weight:700;font-size:16px;box-shadow:0 2px 14px rgba(15,37,87,.16)}
-#brand img{width:34px;height:34px}
+#brand{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));left:14px;width:164px;height:auto;filter:drop-shadow(0 3px 9px rgba(10,20,50,.34))}
 #stage{position:relative;flex:1;min-height:140px;background:#eef1f5}
 #map{position:absolute;inset:0;z-index:0;background:#eef1f5}
 #map .leaflet-tile-pane{filter:grayscale(.45) contrast(.92) brightness(1.06)}
@@ -57,9 +56,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 .mk .live{position:absolute;inset:-14px;border-radius:50%;background:rgba(29,78,216,.28);animation:live 2.4s ease-out infinite}
 @keyframes live{from{transform:scale(.55);opacity:1}to{transform:scale(1.25);opacity:0}}
 .mk.old .live{display:none}
-.mk .aim{position:absolute;inset:-9px;transition:transform .9s ease}
+.mk .aim{position:absolute;inset:0;transition:transform .9s ease;filter:drop-shadow(0 2px 5px rgba(15,37,87,.45))}
 .mk .aim svg{display:block;width:100%;height:100%}
-.mk .face{position:absolute;inset:0;border-radius:50%;background:#0f2557 url(/logo.png) 50% 50%/76% no-repeat;border:3px solid #fff;box-shadow:0 3px 12px rgba(15,37,87,.42)}
+.mk .tag{position:absolute;left:50%;bottom:calc(100% + 5px);width:104px!important;height:auto!important;transform:translateX(-50%);filter:drop-shadow(0 3px 7px rgba(10,20,50,.4))}
 .home svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(15,37,87,.4))}
 @media (max-height:620px){#card{padding-top:14px}h1{font-size:35px}#who strong{font-size:15px;white-space:nowrap}#crew{gap:9px}#face{width:62px;height:46px}#steps{margin-top:13px}#crew{margin-top:13px;padding-top:13px}}
 @media (min-width:760px){#card>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}}
@@ -68,7 +67,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 </head>
 <body>
 <div id="stage">
-  <div id="brand"><img src="/logo.png" alt="">Kazzy &amp; Ko Hauling</div>
+  <img id="brand" src="/kazzy-ko-hauling-badge.webp" alt="Kazzy &amp; Ko Hauling" width="640" height="241">
   <img id="photo" src="/ben-jordan-kazzy-ko-hauling-owners.webp" alt="">
   <div id="map" role="img" aria-label="Map showing your address and your crew's location"></div>
   <button id="re" hidden aria-label="Center the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button>
@@ -85,7 +84,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   var id = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)/) || [])[1] || '', $ = function (x) { return document.getElementById(x); };
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   var map, truck, home, touched = false, timer, over = false, last = null, lastAt = 0, place = null, spot = null, loading = false, turn = null;
-  var RIG = '<div class="live"></div><div class="aim"><svg viewBox="0 0 74 74"><path d="M37 0 46 12H28z" fill="#1d4ed8" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg></div><div class="face"></div>';
+  var RIG = '<div class="live"></div><div class="aim"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#1d4ed8" stroke="#fff" stroke-width="3.500"/><path d="M22 11.500 30 31l-8-4.300L14 31z" fill="#fff"/></svg></div><img class="tag" src="/kazzy-ko-hauling-badge.webp" alt="">';
   var HOME = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.500" fill="#0f2557" stroke="#fff" stroke-width="2.500"/><path d="M18 9.500 9.500 17h2.300v8.500h4.400v-5h3.600v5h4.400V17h2.300z" fill="#f5c933"/></svg>';
 
   function set(el, v) { if (el.textContent !== v) el.textContent = v; }
@@ -107,7 +106,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   }
   function fit(slow) {
     if (!map) return;
-    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { paddingTopLeft: [52, 98], paddingBottomRight: [52, 66], maxZoom: 16, animate: !!slow && !calm });
+    if (spot) map.fitBounds([[spot.lat, spot.lng], [place.lat, place.lng]], { paddingTopLeft: [66, 142], paddingBottomRight: [66, 66], maxZoom: 16, animate: !!slow && !calm });
     else map.setView([place.lat, place.lng], 15, { animate: !!slow && !calm });
   }
   function draw() {
@@ -123,7 +122,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
       fit(false);
     }
     if (!spot) { if (truck) { truck.remove(); truck = null; turn = null; touched = false; $('re').hidden = true; fit(true); } return; }
-    if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: RIG, iconSize: [56, 56] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
+    if (!truck) truck = L.marker([spot.lat, spot.lng], { icon: L.divIcon({ className: 'mk', html: RIG, iconSize: [42, 42] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
     else truck.setLatLng([spot.lat, spot.lng]);
     if (!touched) fit(true);
     var h = Number(spot.heading) || 0;
