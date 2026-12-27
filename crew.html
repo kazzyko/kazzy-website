@@ -958,7 +958,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     var sp = serviceParts(); S.booking = true; render();
     api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), email: S.f.email.trim(), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
       estimate: estString(), items: [S.f.items, S.est && S.est.names].filter(Boolean).join(' · '), heard: S.f.heard, by: S.by, date: ymd(S.day), slot: S.slot,
-      sendText: S.sendText, estVisit: S.estVisit, noTexts: S.noTexts }).then(function (d) {
+      sendText: S.sendText || S.estVisit, estVisit: S.estVisit, noTexts: S.noTexts }).then(function (d) {
       S.booking = false;
       if (d._status === 200) { var who = S.f.name.trim().split(/\s+/)[0]; reset(); toast('Booked ' + who + ': ' + d.when + (d.texted ? '. Confirmation text sent.' : '.')); loadSlots(); loadJobs(); loadLeads(); }
       else { toast(d.error || 'Booking failed. Try again.'); if (d.taken) loadSlots(); else render(); }
@@ -1139,7 +1139,10 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
     if (a === 'ltfil') { S.lt[t.getAttribute('data-v')] = t.value; render(); return; }
     if (a === 'cfil') { S.c[t.getAttribute('data-v')] = t.value; S.c.mapPos = null; render(); return; }
     if (f === 'zip') return;
-    if (a === 'tg') { var k = t.getAttribute('data-v'); S[k] = t.checked; if (k === 'noTexts' && t.checked) S.sendText = false; if (k === 'estVisit') { S.slot = null; render(); loadSlots(); } else render(); }
+    if (a === 'tg') { var k = t.getAttribute('data-v'), wasEst = S.estVisit, on = t.checked;
+      // Only one of the three at a time (Dec 27, 2026). Turning off Estimate visit or No texts goes back to Confirm text.
+      S.sendText = S.estVisit = S.noTexts = false; if (on) S[k] = true; else if (k !== 'sendText') S.sendText = true;
+      if (S.estVisit !== wasEst) { S.slot = null; render(); loadSlots(); } else render(); }
     else if (a === 'opause') {
       var pz = t.checked;
       api('texts/pause', { paused: pz }).then(function (d) { if (d._status === 200) { S.o.ts = d; if (S.o.home) S.o.home.paused = d.paused; toast(pz ? 'All automatic texts are paused.' : 'Automatic texts are back on.'); loadTexts('next'); } else { toast(d.error || 'Couldn’t change it.'); render(); } });
