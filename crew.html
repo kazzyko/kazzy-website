@@ -521,7 +521,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
       '<section class="card form">' +
       '<div><label class="lb" for="f-name">NAME</label><input id="f-name" data-f="name" autocomplete="off" autocapitalize="words" value="' + esc(S.f.name) + '" placeholder="Jane Smith"></div>' +
       '<div><label class="lb" for="f-phone">PHONE</label><input id="f-phone" data-f="phone" type="tel" inputmode="tel" value="' + esc(S.f.phone) + '" placeholder="414-555-0123"></div>' +
-      '<div class="span2"><label class="lb" for="f-email">EMAIL (required)</label><input id="f-email" data-f="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(S.f.email) + '" placeholder="jane@email.com"></div>' +
+      '<div class="span2"><label class="lb" for="f-email">EMAIL (optional)</label><input id="f-email" data-f="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(S.f.email) + '" placeholder="jane@email.com"></div>' +
       '<div class="span2 rel"><label class="lb" for="f-addr">ADDRESS</label><input id="f-addr" data-f="addr" autocomplete="off" value="' + esc(S.f.addr) + '" placeholder="Start typing, pick from the list" role="combobox" aria-controls="sug"><div id="sug" class="sug hide" role="listbox"></div>' +
       (S.verified ? '<div class="ok">✓ Verified · ' + esc(S.verified) + '</div>' : '') + '</div>' +
       '<div><label class="lb" for="f-svc">SERVICE</label><select id="f-svc" data-f="svc">' + ['Junk Removal', 'Curbside pickup', 'Property Cleanout', 'Light Demolition'].map(function (o) { return '<option' + (S.f.svc === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
@@ -953,8 +953,7 @@ nav button{min-height:58px;padding:0 1px}nav b{font-size:15px}nav small{font-siz
   function book() {
     if (!S.slot || S.booking) return;
     if (S.f.name.trim().length < 2 || digits(S.f.phone).length !== 10 || S.f.addr.trim().length < 5) { toast('Fill in the name, a 10-digit phone number and the address.'); return; }
-    // Email is required (Dec 22, 2026) so nobody forgets to ask
-    if (!S.f.email.trim()) { toast('Ask for their email. It’s required to book.'); return; }
+    // Email is optional here (Dec 27, 2026) for estimates booked over the phone; the Invoice screen still requires it
     if (!emailOk(S.f.email)) { toast('Check the email address. It looks mistyped.'); return; }
     var sp = serviceParts(); S.booking = true; render();
     api('book', { name: S.f.name.trim(), phone: prettyPhone(S.f.phone), email: S.f.email.trim(), address: S.f.addr.trim(), zip: S.f.zip, county: S.f.county, service: sp.service, location: sp.loc,
